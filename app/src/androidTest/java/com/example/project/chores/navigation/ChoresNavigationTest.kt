@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -12,6 +13,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -66,14 +70,14 @@ class ChoresNavigationTest {
         compose.onNodeWithText("Вынести мусор").performClick()
 
         completeChore()
-        compose.onNodeWithText("Сейчас очередь: Данияр").assertIsDisplayed()
+        assertDetailText("Сейчас очередь: Данияр")
         completeChore()
-        compose.onNodeWithText("Сейчас очередь: Нурмек").assertIsDisplayed()
+        assertDetailText("Сейчас очередь: Нурмек")
         completeChore()
 
-        compose.onNodeWithText("Сейчас очередь: Асхат").assertIsDisplayed()
-        compose.onNodeWithText("Ход 1 из 3").assertIsDisplayed()
-        compose.onNodeWithText("Последний исполнитель: Нурмек").assertIsDisplayed()
+        assertDetailText("Сейчас очередь: Асхат")
+        assertDetailText("Ход 1 из 3")
+        assertDetailText("Последний исполнитель: Нурмек")
     }
 
     @Test
@@ -135,6 +139,35 @@ class ChoresNavigationTest {
         compose.onNodeWithText("Пропустить").assertIsNotEnabled()
     }
 
+    @Test
+    fun creatingAndEditingAChoreUpdatesItsDetailsAndListEntry() {
+        val originalTitle = "Подмести балкон"
+        val editedTitle = "Подмести кухню"
+        compose.onNodeWithContentDescription("Добавить дело").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput(originalTitle)
+        compose.onNodeWithText("Добавить").performClick()
+        waitForText(originalTitle)
+
+        compose.onNodeWithText(originalTitle).performScrollTo().performClick()
+        compose.onNodeWithText("Изменить").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement(editedTitle)
+        compose.onNodeWithText("Раз в 2 недели").performScrollTo().performClick()
+        compose.onNodeWithText("Сохранить").performClick()
+
+        assertDetailText("Сегодня · Раз в 2 недели")
+        compose.onNodeWithText(editedTitle).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Назад").performClick()
+
+        waitForText(editedTitle)
+        compose.onNodeWithText(editedTitle).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(originalTitle).assertDoesNotExist()
+    }
+
+    private fun assertDetailText(text: String) {
+        waitForText(text)
+        compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+    }
+
     private fun waitForText(text: String) {
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
@@ -142,7 +175,9 @@ class ChoresNavigationTest {
     }
 
     private fun completeChore() {
-        compose.onNodeWithText("Выполнено").performScrollTo().performClick()
+        compose.onNodeWithText("Выполнено")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private fun assertCard(title: String, participant: String) {

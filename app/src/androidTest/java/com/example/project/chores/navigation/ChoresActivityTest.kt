@@ -3,7 +3,6 @@ package com.example.project.chores.navigation
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -11,6 +10,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.espresso.Espresso.pressBack
 import com.example.project.MainActivity
 import com.example.project.chores.data.currentEpochDay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -48,20 +48,45 @@ class ChoresActivityTest {
         val title = "Сменить фильтр"
         val application = compose.activity.application as TestApplication
         runBlocking { application.choresRepository.add(title) }
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNode(hasText(title) and hasText("Сегодня")).assertIsDisplayed()
+        assertChoreDueLabel(title, "Сегодня")
 
         val scenario = compose.activityRule.scenario
         scenario.moveToState(Lifecycle.State.CREATED)
         today.incrementAndGet()
         scenario.moveToState(Lifecycle.State.RESUMED)
 
-        val overdue = "Просрочено на 1 дн."
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodesWithText(overdue).fetchSemanticsNodes().isNotEmpty()
+        assertChoreDueLabel(title, "Просрочено на 1 дн.")
+    }
+
+    @Test
+    fun editedChoreRecalculatesItsDueDateWhenTheLocalDateMovesBack() {
+        val originalTitle = "Сменить фильтр"
+        val editedTitle = "Сменить фильтр на кухне"
+        val application = compose.activity.application as TestApplication
+        val repository = application.choresRepository
+        runBlocking { repository.add(originalTitle) }
+        assertChoreDueLabel(originalTitle, "Сегодня")
+
+        today.incrementAndGet()
+        runBlocking {
+            val chore = repository.chores.first().single { it.title == originalTitle }
+            repository.update(chore.id, editedTitle, chore.icon, chore.participantIds, chore.repeatDays)
         }
-        compose.onNode(hasText(title) and hasText(overdue)).assertIsDisplayed()
+        assertChoreDueLabel(editedTitle, "Просрочено на 1 дн.")
+
+        val scenario = compose.activityRule.scenario
+        scenario.moveToState(Lifecycle.State.CREATED)
+        today.decrementAndGet()
+        scenario.moveToState(Lifecycle.State.RESUMED)
+
+        assertChoreDueLabel(editedTitle, "Сегодня")
+    }
+
+    private fun assertChoreDueLabel(title: String, label: String) {
+        val card = hasText(title) and hasText(label)
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(card).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNode(card).assertIsDisplayed()
     }
 }
