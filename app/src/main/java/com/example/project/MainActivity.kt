@@ -10,6 +10,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.project.chores.ChoresViewModel
@@ -37,6 +39,9 @@ class MainActivity : ComponentActivity() {
 
                 ProjectTheme(darkTheme = darkTheme) {
                     val choresViewModel: ChoresViewModel = viewModel(factory = ChoresViewModel.Factory)
+                    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                        choresViewModel.refreshToday()
+                    }
                     ChoresApp(viewModel = choresViewModel)
                 }
             }

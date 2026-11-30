@@ -10,6 +10,7 @@ import com.example.project.data.DueChoreReminder
 import com.example.project.data.PersonEntity
 import com.example.project.people.Person
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.util.UUID
@@ -20,6 +21,7 @@ class ChoresRepository(
 ) {
     private val choreDao = database.choreDao()
     private val personDao = database.personDao()
+    private val refreshedDay = MutableStateFlow(today())
 
     val people: Flow<List<Person>> = personDao.observeAll().map { rows ->
         rows.map { Person(id = it.id, name = it.name) }
@@ -29,10 +31,15 @@ class ChoresRepository(
         choreDao.observeAll(),
         choreDao.observeMembers(),
         personDao.observeAll(),
-    ) { chores, members, people ->
+        refreshedDay,
+    ) { chores, members, people, _ ->
         val membersByChore = members.groupBy({ it.choreId }, { it.personId })
         val day = today()
         chores.map { it.toChore(membersByChore[it.id].orEmpty(), people, day) }
+    }
+
+    fun refreshToday() {
+        refreshedDay.value = today()
     }
 
     suspend fun dueReminders(): List<DueChoreReminder> = choreDao.findDueReminders(today())

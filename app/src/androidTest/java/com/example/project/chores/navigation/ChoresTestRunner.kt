@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.AndroidJUnitRunner
 import com.example.project.WhoseTurnApplication
 import com.example.project.chores.data.ChoresRepository
+import com.example.project.chores.data.currentEpochDay
 import com.example.project.data.AppDatabase
 import org.junit.rules.ExternalResource
 
@@ -22,7 +23,7 @@ class TestApplication : WhoseTurnApplication() {
     override lateinit var choresRepository: ChoresRepository
 }
 
-class FreshChoresDatabase : ExternalResource() {
+class FreshChoresDatabase(private val today: () -> Long = { currentEpochDay() }) : ExternalResource() {
     private lateinit var database: AppDatabase
 
     override fun before() {
@@ -34,7 +35,7 @@ class FreshChoresDatabase : ExternalResource() {
             .setTransactionExecutor { it.run() }
             .addCallback(AppDatabase.demoSeed)
             .build()
-        app.choresRepository = ChoresRepository(database)
+        app.choresRepository = ChoresRepository(database, today)
     }
 
     override fun after() {

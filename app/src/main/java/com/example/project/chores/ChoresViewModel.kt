@@ -62,6 +62,10 @@ class ChoresViewModel(private val repository: ChoresRepository) : ViewModel() {
         }
     }
 
+    fun refreshToday() {
+        repository.refreshToday()
+    }
+
     fun complete(taskId: String) = write {
         val nextPerson = repository.complete(taskId) ?: return@write
         eventChannel.send(ChoresEvent.Completed(nextPerson))
