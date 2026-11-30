@@ -236,6 +236,33 @@ class ChoresRepositoryTest {
     }
 
     @Test
+    fun renamingTheAssigneeUpdatesRemindersWithoutChangingTurnOrder() = runBlocking {
+        val title = "Протереть стол"
+        val daniyar = personId("Данияр")
+        val nurmek = personId("Нурмек")
+        val askhat = personId("Асхат")
+        val order = listOf(daniyar, nurmek, askhat)
+        chores.add(title, memberIds = order)
+        val id = chore(title).id
+
+        people.rename(daniyar, "Даник")
+
+        val renamed = chore(title)
+        assertEquals("Даник", renamed.currentParticipant)
+        assertEquals(order, renamed.participantIds)
+        assertEquals(
+            DueChoreReminder(id, title, "Даник", today),
+            chores.dueReminders().single { it.id == id },
+        )
+
+        assertEquals("Нурмек", chores.complete(id))
+        val completed = chore(title)
+        assertEquals("Нурмек", completed.currentParticipant)
+        assertEquals("Даник", completed.lastCompletedBy)
+        assertEquals(order, completed.participantIds)
+    }
+
+    @Test
     fun newPersonJoinsTheEndOfEveryChore() = runBlocking {
         people.add("Али")
 
