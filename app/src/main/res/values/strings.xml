@@ -57,6 +57,11 @@
     <string name="settings_theme_system">Как в системе</string>
     <string name="settings_theme_light">Светлая</string>
     <string name="settings_theme_dark">Тёмная</string>
+    <string name="settings_reminders_title">Напоминания</string>
+    <string name="settings_reminders_switch">Напоминания о делах</string>
+    <string name="settings_reminders_description">Раз в день покажем дела, у которых подошёл срок</string>
+    <string name="settings_reminders_blocked">Уведомления выключены. Разрешите их в настройках телефона, иначе напоминания не придут.</string>
+    <string name="settings_reminders_open_settings">Открыть настройки</string>
     <string name="people_title">Люди</string>
     <string name="people_subtitle">Все дела идут по очереди в этом порядке</string>
     <string name="people_empty">Пока никого нет. Добавьте людей, чтобы делить дела.</string>

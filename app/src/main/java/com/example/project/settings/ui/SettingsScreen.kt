@@ -1,5 +1,14 @@
 package com.example.project.settings.ui
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,21 +20,32 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.project.R
+import com.example.project.reminders.ReminderNotifier
 import com.example.project.settings.SettingsViewModel
 import com.example.project.settings.ThemeMode
 
@@ -35,20 +55,43 @@ fun SettingsRoute(
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val theme by viewModel.theme.collectAsStateWithLifecycle()
-
-    theme?.let { savedTheme ->
-        SettingsScreen(
-            theme = savedTheme,
-            onThemeChange = viewModel::setTheme,
-            modifier = modifier,
-        )
+    val remindersEnabled by viewModel.remindersEnabled.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val notifier = remember(context) { ReminderNotifier(context) }
+    var notificationsAllowed by remember { mutableStateOf(notifier.canNotify()) }
+    val permissionRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        notificationsAllowed = notifier.canNotify()
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        notificationsAllowed = notifier.canNotify()
+    }
+
+    val savedTheme = theme ?: return
+    val savedReminders = remindersEnabled ?: return
+    SettingsScreen(
+        theme = savedTheme,
+        onThemeChange = viewModel::setTheme,
+        remindersEnabled = savedReminders,
+        notificationsBlocked = !notificationsAllowed,
+        onRemindersChange = { enabled ->
+            viewModel.setRemindersEnabled(enabled)
+            if (enabled && context.needsNotificationPermission()) {
+                permissionRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        },
+        onOpenNotificationSettings = { context.startActivity(notificationSettingsIntent(context)) },
+        modifier = modifier,
+    )
 }
 
 @Composable
 fun SettingsScreen(
     theme: ThemeMode,
     onThemeChange: (ThemeMode) -> Unit,
+    remindersEnabled: Boolean,
+    notificationsBlocked: Boolean,
+    onRemindersChange: (Boolean) -> Unit,
+    onOpenNotificationSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -74,8 +117,80 @@ fun SettingsScreen(
                 }
             }
         }
+
+        SettingsSection(title = R.string.settings_reminders_title) {
+            ReminderSwitch(checked = remindersEnabled, onCheckedChange = onRemindersChange)
+            if (remindersEnabled && notificationsBlocked) {
+                BlockedNotificationsNotice(onOpenSettings = onOpenNotificationSettings)
+            }
+        }
     }
 }
+
+@Composable
+private fun ReminderSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch)
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.settings_reminders_switch),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(R.string.settings_reminders_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun BlockedNotificationsNotice(onOpenSettings: () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.errorContainer,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_reminders_blocked),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            TextButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(R.string.settings_reminders_open_settings))
+            }
+        }
+    }
+}
+
+private fun Context.needsNotificationPermission(): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+        PackageManager.PERMISSION_GRANTED
+
+private fun notificationSettingsIntent(context: Context): Intent =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+    }
 
 @Composable
 private fun SettingsSection(

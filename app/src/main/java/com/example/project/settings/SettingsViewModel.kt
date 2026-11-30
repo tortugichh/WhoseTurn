@@ -18,12 +18,25 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
     val theme: StateFlow<ThemeMode?> = repository.theme
         .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
+    val remindersEnabled: StateFlow<Boolean?> = repository.remindersEnabled
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
+
     fun setTheme(mode: ThemeMode) {
         viewModelScope.launch {
             try {
                 repository.setTheme(mode)
             } catch (error: IOException) {
                 Log.e(TAG, "Could not save theme", error)
+            }
+        }
+    }
+
+    fun setRemindersEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                repository.setRemindersEnabled(enabled)
+            } catch (error: IOException) {
+                Log.e(TAG, "Could not save reminders", error)
             }
         }
     }

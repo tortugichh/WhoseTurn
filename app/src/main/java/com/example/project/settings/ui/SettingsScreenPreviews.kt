@@ -15,6 +15,10 @@ private fun SettingsScreenPreview() {
             SettingsScreen(
                 theme = ThemeMode.System,
                 onThemeChange = {},
+                remindersEnabled = false,
+                notificationsBlocked = false,
+                onRemindersChange = {},
+                onOpenNotificationSettings = {},
             )
         }
     }
@@ -28,6 +32,10 @@ private fun DarkSettingsScreenPreview() {
             SettingsScreen(
                 theme = ThemeMode.Dark,
                 onThemeChange = {},
+                remindersEnabled = true,
+                notificationsBlocked = true,
+                onRemindersChange = {},
+                onOpenNotificationSettings = {},
             )
         }
     }
