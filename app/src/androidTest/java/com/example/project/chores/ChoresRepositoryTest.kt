@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -117,6 +118,46 @@ class ChoresRepositoryTest {
         assertEquals("Нурмек", added.currentParticipant)
         assertEquals(0, added.dueInDays)
         assertEquals(3, added.repeatDays)
+    }
+
+    @Test
+    fun creatingAChoreSkipsPeopleRemovedAfterSelection() = runBlocking {
+        val nurmek = personId("Нурмек")
+        val askhat = personId("Асхат")
+        val daniyar = personId("Данияр")
+        people.delete(askhat)
+
+        chores.add("Пылесос", memberIds = listOf(nurmek, askhat, daniyar))
+
+        val created = chore("Пылесос")
+        assertEquals(listOf(nurmek, daniyar), created.participantIds)
+        assertEquals("Нурмек", created.currentParticipant)
+    }
+
+    @Test
+    fun editingAChoreSkipsPeopleRemovedAfterSelection() = runBlocking {
+        val dishes = chore("Помыть посуду")
+        val nurmek = personId("Нурмек")
+        val askhat = personId("Асхат")
+        people.delete(nurmek)
+
+        chores.update(dishes.id, "Посуда", ChoreIcon.Dishes, listOf(nurmek, askhat), repeatDays = 1)
+
+        val edited = chore("Посуда")
+        assertEquals(listOf(askhat), edited.participantIds)
+        assertEquals("Асхат", edited.currentParticipant)
+    }
+
+    @Test
+    fun creatingAChoreWithoutAnyRemainingSelectedPersonKeepsItUnassigned() = runBlocking {
+        val askhat = personId("Асхат")
+        people.delete(askhat)
+
+        chores.add("Пылесос", memberIds = listOf(askhat))
+
+        val created = chore("Пылесос")
+        assertTrue(created.participantIds.isEmpty())
+        assertNull(created.currentParticipant)
     }
 
     @Test

@@ -47,7 +47,7 @@ class ChoresRepository(
         require(trimmedTitle.isNotEmpty())
 
         database.withTransaction {
-            val members = memberIds ?: personDao.getAll().map { it.id }
+            val members = availableMembers(memberIds)
             val id = UUID.randomUUID().toString()
             choreDao.insert(
                 ChoreEntity(
@@ -75,7 +75,8 @@ class ChoresRepository(
 
         database.withTransaction {
             val chore = choreDao.find(id) ?: return@withTransaction
-            val current = chore.currentPersonId?.takeIf { it in memberIds } ?: memberIds.firstOrNull()
+            val members = availableMembers(memberIds)
+            val current = chore.currentPersonId?.takeIf { it in members } ?: members.firstOrNull()
             choreDao.update(
                 chore.copy(
                     title = trimmedTitle,
@@ -85,7 +86,7 @@ class ChoresRepository(
                 ),
             )
             choreDao.deleteMembers(id)
-            saveMembers(id, memberIds)
+            saveMembers(id, members)
         }
     }
 
@@ -111,6 +112,11 @@ class ChoresRepository(
 
         choreDao.update(change(chore, current.name).copy(currentPersonId = next.id))
         next.name
+    }
+
+    private suspend fun availableMembers(requestedIds: List<Long>?): List<Long> {
+        val peopleIds = personDao.getAll().map { it.id }
+        return requestedIds?.filter(peopleIds.toHashSet()::contains) ?: peopleIds
     }
 
     private suspend fun saveMembers(choreId: String, memberIds: List<Long>) {
