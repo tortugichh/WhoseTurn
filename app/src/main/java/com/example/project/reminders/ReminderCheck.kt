@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.withLock
 interface ReminderNotifications {
     fun canNotify(): Boolean
     fun show(reminders: List<DueChoreReminder>)
+    fun cancel()
 }
 
 enum class ReminderCheckResult { Disabled, NotAllowed, NothingDue, AlreadySent, Sent }

@@ -139,6 +139,7 @@ class ReminderCheckTest {
 }
 
 class RecordingNotifications : ReminderNotifications {
+    @Volatile var cancels = 0
     var allowed = true
     val shown = mutableListOf<List<DueChoreReminder>>()
 
@@ -146,5 +147,9 @@ class RecordingNotifications : ReminderNotifications {
 
     override fun show(reminders: List<DueChoreReminder>) {
         shown += reminders
+    }
+
+    override fun cancel() {
+        cancels++
     }
 }

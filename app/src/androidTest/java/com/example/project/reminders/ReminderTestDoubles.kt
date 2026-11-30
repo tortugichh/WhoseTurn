@@ -30,6 +30,7 @@ class TestSettings(private val context: Context) : ExternalResource() {
 }
 
 class RecordingNotifications : ReminderNotifications {
+    @Volatile var cancels = 0
     @Volatile var allowed = true
     val shown: MutableList<List<DueChoreReminder>> = java.util.Collections.synchronizedList(mutableListOf())
 
@@ -37,6 +38,10 @@ class RecordingNotifications : ReminderNotifications {
 
     override fun show(reminders: List<DueChoreReminder>) {
         shown += reminders
+    }
+
+    override fun cancel() {
+        cancels++
     }
 }
 

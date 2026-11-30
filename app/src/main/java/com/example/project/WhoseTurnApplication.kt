@@ -1,11 +1,13 @@
 package com.example.project
 
 import android.app.Application
+import androidx.work.WorkManager
 import com.example.project.chores.data.ChoresRepository
 import com.example.project.data.AppDatabase
 import com.example.project.people.data.PeopleRepository
 import com.example.project.reminders.ReminderCheck
 import com.example.project.reminders.ReminderNotifier
+import com.example.project.reminders.ReminderScheduler
 import com.example.project.settings.data.SettingsRepository
 import com.example.project.settings.data.settingsDataStore
 import com.example.project.weather.data.WeatherRepository
@@ -25,4 +27,5 @@ open class WhoseTurnApplication : Application() {
             notifications = reminderNotifier,
         )
     }
+    val reminderScheduler by lazy { ReminderScheduler(WorkManager.getInstance(this), reminderNotifier) }
 }

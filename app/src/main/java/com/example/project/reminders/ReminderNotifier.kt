@@ -31,6 +31,10 @@ class ReminderNotifier(private val context: Context) : ReminderNotifications {
         manager.notify(NOTIFICATION_ID, build(reminders))
     }
 
+    override fun cancel() {
+        manager.cancel(NOTIFICATION_ID)
+    }
+
     fun build(reminders: List<DueChoreReminder>): Notification {
         val resources = context.resources
         val lines = reminders.map { resources.getString(R.string.reminder_line, it.title, it.assigneeName) }
