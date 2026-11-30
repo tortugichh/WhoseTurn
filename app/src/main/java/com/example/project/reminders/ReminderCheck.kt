@@ -37,4 +37,8 @@ class ReminderCheck(
         settings.setLastReminderDay(day)
         ReminderCheckResult.Sent
     }
+
+    suspend fun whenIdle(action: () -> Unit) {
+        lock.withLock { action() }
+    }
 }

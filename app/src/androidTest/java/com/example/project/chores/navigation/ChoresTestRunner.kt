@@ -21,6 +21,7 @@ class ChoresTestRunner : AndroidJUnitRunner() {
 
 class TestApplication : WhoseTurnApplication() {
     override lateinit var choresRepository: ChoresRepository
+    override val syncRemindersOnStart = false
 }
 
 class FreshChoresDatabase(private val today: () -> Long = { currentEpochDay() }) : ExternalResource() {

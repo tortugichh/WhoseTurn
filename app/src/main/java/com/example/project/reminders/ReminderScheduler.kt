@@ -8,8 +8,9 @@ import java.util.concurrent.TimeUnit
 class ReminderScheduler(
     private val workManager: WorkManager,
     private val notifications: ReminderNotifications,
+    private val check: ReminderCheck,
 ) {
-    fun sync(enabled: Boolean) {
+    suspend fun sync(enabled: Boolean) {
         if (enabled) {
             workManager.enqueueUniquePeriodicWork(
                 PERIODIC_WORK,
@@ -21,7 +22,7 @@ class ReminderScheduler(
         } else {
             workManager.cancelUniqueWork(PERIODIC_WORK)
             workManager.cancelUniqueWork(MANUAL_WORK)
-            notifications.cancel()
+            check.whenIdle(notifications::cancel)
         }
     }
 

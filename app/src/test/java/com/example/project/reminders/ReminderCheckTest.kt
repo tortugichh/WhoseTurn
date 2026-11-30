@@ -136,6 +136,25 @@ class ReminderCheckTest {
         )
         assertEquals(1, notifications.shown.size)
     }
+
+    @Test
+    fun cancellingWaitsForACheckThatIsAlreadyPosting() = runBlocking {
+        settings.setRemindersEnabled(true)
+        val events = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val slowCheck = ReminderCheck(
+            settings = settings,
+            dueReminders = { events += "read"; delay(100); due },
+            notifications = notifications,
+            today = { day },
+        )
+
+        val running = async(Dispatchers.Default) { slowCheck.run() }
+        while (events.isEmpty()) delay(5)
+        slowCheck.whenIdle { events += "cancel shown=${notifications.shown.size}" }
+        running.await()
+
+        assertEquals(listOf("read", "cancel shown=1"), events)
+    }
 }
 
 class RecordingNotifications : ReminderNotifications {
