@@ -3,6 +3,7 @@ package com.example.project.settings.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -16,17 +17,25 @@ import java.io.IOException
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 class SettingsRepository(private val dataStore: DataStore<Preferences>) {
-    val theme: Flow<ThemeMode> = dataStore.data
+    private val preferences: Flow<Preferences> = dataStore.data
         .catch { error ->
             if (error is IOException) emit(emptyPreferences()) else throw error
         }
-        .map { preferences -> ThemeMode.fromKey(preferences[THEME_KEY]) }
+
+    val theme: Flow<ThemeMode> = preferences.map { preferences -> ThemeMode.fromKey(preferences[THEME_KEY]) }
+
+    val remindersEnabled: Flow<Boolean> = preferences.map { preferences -> preferences[REMINDERS_KEY] ?: false }
 
     suspend fun setTheme(mode: ThemeMode) {
         dataStore.edit { preferences -> preferences[THEME_KEY] = mode.key }
     }
 
+    suspend fun setRemindersEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[REMINDERS_KEY] = enabled }
+    }
+
     private companion object {
         val THEME_KEY = stringPreferencesKey("theme")
+        val REMINDERS_KEY = booleanPreferencesKey("reminders_enabled")
     }
 }
