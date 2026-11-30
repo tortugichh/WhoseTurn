@@ -1,0 +1,65 @@
+package com.example.project.reminders
+
+import android.Manifest
+import android.app.Notification
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.core.app.NotificationChannelCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.example.project.R
+import com.example.project.data.DueChoreReminder
+
+class ReminderNotifier(private val context: Context) {
+    private val manager = NotificationManagerCompat.from(context)
+
+    fun show(reminders: List<DueChoreReminder>) {
+        if (reminders.isEmpty()) return
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        createChannel()
+        manager.notify(NOTIFICATION_ID, build(reminders))
+    }
+
+    fun build(reminders: List<DueChoreReminder>): Notification {
+        val resources = context.resources
+        val lines = reminders.map { resources.getString(R.string.reminder_line, it.title, it.assigneeName) }
+        val title = resources.getQuantityString(R.plurals.reminder_title, reminders.size, reminders.size)
+        val style = NotificationCompat.InboxStyle().setBigContentTitle(title)
+        lines.take(MAX_LINES).forEach(style::addLine)
+        if (lines.size > MAX_LINES) {
+            style.setSummaryText(resources.getString(R.string.reminder_more, lines.size - MAX_LINES))
+        }
+
+        return NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_check)
+            .setContentTitle(title)
+            .setContentText(lines.joinToString(separator = ", "))
+            .setStyle(style)
+            .setNumber(reminders.size)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(true)
+            .build()
+    }
+
+    private fun createChannel() {
+        manager.createNotificationChannel(
+            NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+                .setName(context.getString(R.string.reminder_channel_name))
+                .setDescription(context.getString(R.string.reminder_channel_description))
+                .build(),
+        )
+    }
+
+    companion object {
+        const val CHANNEL_ID = "chore_reminders"
+        const val NOTIFICATION_ID = 1001
+        private const val MAX_LINES = 5
+    }
+}

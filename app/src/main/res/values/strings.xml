@@ -81,4 +81,14 @@
     <string name="navigation_people">Люди</string>
     <string name="navigation_weather">Погода</string>
     <string name="navigation_settings">Настройки</string>
+    <string name="reminder_channel_name">Напоминания о делах</string>
+    <string name="reminder_channel_description">Одна сводка в день о делах, у которых подошёл срок</string>
+    <plurals name="reminder_title">
+        <item quantity="one">%1$d дело ждёт</item>
+        <item quantity="few">%1$d дела ждут</item>
+        <item quantity="many">%1$d дел ждут</item>
+        <item quantity="other">%1$d дела ждут</item>
+    </plurals>
+    <string name="reminder_line">%1$s · %2$s</string>
+    <string name="reminder_more">и ещё %1$d</string>
 </resources>
