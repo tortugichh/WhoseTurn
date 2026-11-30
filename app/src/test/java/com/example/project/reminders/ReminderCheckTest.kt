@@ -6,7 +6,11 @@ import com.example.project.settings.data.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -29,12 +33,14 @@ class ReminderCheckTest {
     private val notifications = RecordingNotifications()
     private var due = listOf(DueChoreReminder("dishes", "Вымыть посуду", "Асхат", 20_000L))
     private var reads = 0
+    private var day = 20_000L
 
     private val check by lazy {
         ReminderCheck(
             settings = settings,
             dueReminders = { reads++; due },
             notifications = notifications,
+            today = { day },
         )
     }
 
@@ -75,6 +81,60 @@ class ReminderCheckTest {
 
         assertEquals(ReminderCheckResult.Sent, check.run())
         assertEquals(listOf(due), notifications.shown)
+    }
+
+    @Test
+    fun secondCheckOnTheSameDayDoesNotNotifyAgain() = runBlocking {
+        settings.setRemindersEnabled(true)
+
+        assertEquals(ReminderCheckResult.Sent, check.run())
+        assertEquals(ReminderCheckResult.AlreadySent, check.run())
+        assertEquals(1, notifications.shown.size)
+        assertEquals(day, settings.lastReminderDay.first())
+    }
+
+    @Test
+    fun nextDayGetsANewNotification() = runBlocking {
+        settings.setRemindersEnabled(true)
+        check.run()
+
+        day += 1
+
+        assertEquals(ReminderCheckResult.Sent, check.run())
+        assertEquals(2, notifications.shown.size)
+        assertEquals(day, settings.lastReminderDay.first())
+    }
+
+    @Test
+    fun emptyCheckDoesNotUseUpTheDay() = runBlocking {
+        settings.setRemindersEnabled(true)
+        val dueLater = due
+        due = emptyList()
+
+        assertEquals(ReminderCheckResult.NothingDue, check.run())
+        assertEquals(null, settings.lastReminderDay.first())
+
+        due = dueLater
+        assertEquals(ReminderCheckResult.Sent, check.run())
+    }
+
+    @Test
+    fun manualAndPeriodicChecksRunningTogetherNotifyOnce() = runBlocking {
+        settings.setRemindersEnabled(true)
+        val slowCheck = ReminderCheck(
+            settings = settings,
+            dueReminders = { delay(100); due },
+            notifications = notifications,
+            today = { day },
+        )
+
+        val results = List(2) { async(Dispatchers.Default) { slowCheck.run() } }.awaitAll()
+
+        assertEquals(
+            listOf(ReminderCheckResult.AlreadySent, ReminderCheckResult.Sent),
+            results.sorted(),
+        )
+        assertEquals(1, notifications.shown.size)
     }
 }
 

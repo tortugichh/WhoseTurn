@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.project.settings.ThemeMode
@@ -26,6 +27,8 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     val remindersEnabled: Flow<Boolean> = preferences.map { preferences -> preferences[REMINDERS_KEY] ?: false }
 
+    val lastReminderDay: Flow<Long?> = preferences.map { preferences -> preferences[LAST_REMINDER_DAY_KEY] }
+
     suspend fun setTheme(mode: ThemeMode) {
         dataStore.edit { preferences -> preferences[THEME_KEY] = mode.key }
     }
@@ -34,8 +37,13 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { preferences -> preferences[REMINDERS_KEY] = enabled }
     }
 
+    suspend fun setLastReminderDay(day: Long) {
+        dataStore.edit { preferences -> preferences[LAST_REMINDER_DAY_KEY] = day }
+    }
+
     private companion object {
         val THEME_KEY = stringPreferencesKey("theme")
         val REMINDERS_KEY = booleanPreferencesKey("reminders_enabled")
+        val LAST_REMINDER_DAY_KEY = longPreferencesKey("last_reminder_day")
     }
 }
