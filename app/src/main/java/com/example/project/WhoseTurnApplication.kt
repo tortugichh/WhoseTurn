@@ -4,6 +4,8 @@ import android.app.Application
 import com.example.project.chores.data.ChoresRepository
 import com.example.project.data.AppDatabase
 import com.example.project.people.data.PeopleRepository
+import com.example.project.reminders.ReminderCheck
+import com.example.project.reminders.ReminderNotifier
 import com.example.project.settings.data.SettingsRepository
 import com.example.project.settings.data.settingsDataStore
 import com.example.project.weather.data.WeatherRepository
@@ -15,4 +17,12 @@ open class WhoseTurnApplication : Application() {
     val peopleRepository by lazy { PeopleRepository(database) }
     val settingsRepository by lazy { SettingsRepository(settingsDataStore) }
     val weatherRepository by lazy { WeatherRepository.create() }
+    val reminderNotifier by lazy { ReminderNotifier(this) }
+    val reminderCheck by lazy {
+        ReminderCheck(
+            settings = settingsRepository,
+            dueReminders = { choresRepository.dueReminders() },
+            notifications = reminderNotifier,
+        )
+    }
 }

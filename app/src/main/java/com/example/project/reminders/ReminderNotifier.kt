@@ -11,10 +11,16 @@ import androidx.core.content.ContextCompat
 import com.example.project.R
 import com.example.project.data.DueChoreReminder
 
-class ReminderNotifier(private val context: Context) {
+class ReminderNotifier(private val context: Context) : ReminderNotifications {
     private val manager = NotificationManagerCompat.from(context)
 
-    fun show(reminders: List<DueChoreReminder>) {
+    override fun canNotify(): Boolean {
+        if (!hasPermission() || !manager.areNotificationsEnabled()) return false
+        val channel = manager.getNotificationChannelCompat(CHANNEL_ID)
+        return channel == null || channel.importance != NotificationManagerCompat.IMPORTANCE_NONE
+    }
+
+    override fun show(reminders: List<DueChoreReminder>) {
         if (reminders.isEmpty()) return
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -56,6 +62,10 @@ class ReminderNotifier(private val context: Context) {
                 .build(),
         )
     }
+
+    private fun hasPermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
 
     companion object {
         const val CHANNEL_ID = "chore_reminders"
