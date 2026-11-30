@@ -6,6 +6,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.project.chores.data.ChoresRepository
 import com.example.project.chores.data.currentEpochDay
 import com.example.project.data.AppDatabase
+import com.example.project.data.ChoreEntity
+import com.example.project.data.DueChoreReminder
+import com.example.project.data.PersonEntity
 import com.example.project.people.data.PeopleRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -40,6 +43,33 @@ class ChoresRepositoryTest {
     private suspend fun chore(title: String) = chores.chores.first().single { it.title == title }
 
     private suspend fun personId(name: String) = people.people.first().single { it.name == name }.id
+
+    @Test
+    fun dueRemindersReturnAssignedChoresInDueDateOrder() = runBlocking {
+        database.clearAllTables()
+        val reminderDay = 20_000L
+        val repository = ChoresRepository(database, today = { reminderDay })
+        val daniyar = database.personDao().insert(PersonEntity(name = "Данияр"))
+        val askhat = database.personDao().insert(PersonEntity(name = "Асхат"))
+        val dao = database.choreDao()
+
+        dao.insert(ChoreEntity(id = "b", title = "Полить цветы", currentPersonId = daniyar, dueDay = reminderDay))
+        dao.insert(ChoreEntity(id = "a", title = "Полить цветы", currentPersonId = askhat, dueDay = reminderDay))
+        dao.insert(ChoreEntity(id = "dishes", title = "Вымыть посуду", currentPersonId = daniyar, dueDay = reminderDay))
+        dao.insert(ChoreEntity(id = "floor", title = "Протереть пол", currentPersonId = askhat, dueDay = reminderDay - 1))
+        dao.insert(ChoreEntity(id = "future", title = "Стирка", currentPersonId = daniyar, dueDay = reminderDay + 1))
+        dao.insert(ChoreEntity(id = "unassigned", title = "Уборка", currentPersonId = null, dueDay = reminderDay - 1))
+
+        assertEquals(
+            listOf(
+                DueChoreReminder("floor", "Протереть пол", "Асхат", reminderDay - 1),
+                DueChoreReminder("dishes", "Вымыть посуду", "Данияр", reminderDay),
+                DueChoreReminder("a", "Полить цветы", "Асхат", reminderDay),
+                DueChoreReminder("b", "Полить цветы", "Данияр", reminderDay),
+            ),
+            repository.dueReminders(),
+        )
+    }
 
     @Test
     fun newChoreUsesChosenPeopleInChosenOrder() = runBlocking {

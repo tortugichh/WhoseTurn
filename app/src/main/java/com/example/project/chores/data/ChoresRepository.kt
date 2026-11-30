@@ -6,6 +6,7 @@ import com.example.project.chores.ChoreIcon
 import com.example.project.data.AppDatabase
 import com.example.project.data.ChoreEntity
 import com.example.project.data.ChoreMemberEntity
+import com.example.project.data.DueChoreReminder
 import com.example.project.data.PersonEntity
 import com.example.project.people.Person
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +34,8 @@ class ChoresRepository(
         val day = today()
         chores.map { it.toChore(membersByChore[it.id].orEmpty(), people, day) }
     }
+
+    suspend fun dueReminders(): List<DueChoreReminder> = choreDao.findDueReminders(today())
 
     suspend fun add(
         title: String,

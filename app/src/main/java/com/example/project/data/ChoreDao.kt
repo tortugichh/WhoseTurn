@@ -14,6 +14,17 @@ interface ChoreDao {
     @Query("SELECT * FROM chores")
     suspend fun getAll(): List<ChoreEntity>
 
+    @Query(
+        """
+        SELECT chores.id, chores.title, people.name AS assigneeName, chores.dueDay
+        FROM chores
+        INNER JOIN people ON people.id = chores.currentPersonId
+        WHERE chores.dueDay <= :today
+        ORDER BY chores.dueDay, chores.title, chores.id
+        """,
+    )
+    suspend fun findDueReminders(today: Long): List<DueChoreReminder>
+
     @Query("SELECT * FROM chores WHERE id = :id")
     suspend fun find(id: String): ChoreEntity?
 
