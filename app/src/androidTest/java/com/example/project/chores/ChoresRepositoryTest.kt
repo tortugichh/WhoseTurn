@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,6 +70,40 @@ class ChoresRepositoryTest {
             ),
             repository.dueReminders(),
         )
+    }
+
+    @Test
+    fun dueRemindersFollowSkipCompletionAndDeletion() = runBlocking {
+        var reminderDay = 20_000L
+        val repository = ChoresRepository(database, today = { reminderDay })
+        val title = "Сменить фильтр"
+        repository.add(
+            title,
+            memberIds = listOf(personId("Данияр"), personId("Нурмек")),
+            repeatDays = 3,
+        )
+        val id = chore(title).id
+        assertEquals(
+            DueChoreReminder(id, title, "Данияр", 20_000L),
+            repository.dueReminders().single { it.id == id },
+        )
+
+        repository.skip(id)
+        assertEquals(
+            DueChoreReminder(id, title, "Нурмек", 20_000L),
+            repository.dueReminders().single { it.id == id },
+        )
+
+        repository.complete(id)
+        assertTrue(repository.dueReminders().none { it.id == id })
+        reminderDay = 20_003L
+        assertEquals(
+            DueChoreReminder(id, title, "Данияр", 20_003L),
+            repository.dueReminders().single { it.id == id },
+        )
+
+        repository.delete(id)
+        assertTrue(repository.dueReminders().none { it.id == id })
     }
 
     @Test
