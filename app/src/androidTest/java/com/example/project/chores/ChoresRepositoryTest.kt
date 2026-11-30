@@ -217,6 +217,25 @@ class ChoresRepositoryTest {
     }
 
     @Test
+    fun removingTheLastParticipantKeepsTheChoreWithoutAnActiveTurn() = runBlocking {
+        val title = "Полить кактус"
+        val askhat = personId("Асхат")
+        chores.add(title, memberIds = listOf(askhat))
+        val id = chore(title).id
+
+        people.delete(askhat)
+
+        assertNull(chores.complete(id))
+        assertNull(chores.skip(id))
+        val retained = chore(title)
+        assertEquals(id, retained.id)
+        assertTrue(retained.participantIds.isEmpty())
+        assertNull(retained.currentParticipant)
+        assertNull(retained.lastCompletedBy)
+        assertEquals(0, retained.dueInDays)
+    }
+
+    @Test
     fun newPersonJoinsTheEndOfEveryChore() = runBlocking {
         people.add("Али")
 

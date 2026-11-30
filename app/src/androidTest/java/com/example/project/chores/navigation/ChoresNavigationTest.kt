@@ -3,9 +3,11 @@ package com.example.project.chores.navigation
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -15,6 +17,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.example.project.chores.ChoresViewModel
 import com.example.project.ui.theme.ProjectTheme
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -112,6 +115,29 @@ class ChoresNavigationTest {
         compose.onNodeWithText("Дело не найдено").assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(taskId, navController.currentBackStackEntry?.arguments?.getString(ChoreRoutes.TASK_ID))
+        }
+    }
+
+    @Test
+    fun unassignedChoreHasNoCompletionOrSkipActions() {
+        val title = "Полить кактус"
+        val application = compose.activity.application as TestApplication
+        runBlocking { application.choresRepository.add(title, memberIds = emptyList()) }
+        waitForText(title)
+
+        compose.onNode(hasText(title) and hasText("Сначала добавьте участников"))
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+
+        compose.onNodeWithText("Сначала добавьте участников").assertIsDisplayed()
+        compose.onNodeWithText("Выполнено").assertIsNotEnabled()
+        compose.onNodeWithText("Пропустить").assertIsNotEnabled()
+    }
+
+    private fun waitForText(text: String) {
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
