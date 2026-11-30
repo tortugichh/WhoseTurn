@@ -4,9 +4,11 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -161,6 +163,33 @@ class ChoresNavigationTest {
         waitForText(editedTitle)
         compose.onNodeWithText(editedTitle).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(originalTitle).assertDoesNotExist()
+    }
+
+    @Test
+    fun cancellingDeletionKeepsTheChoreAndConfirmingReturnsToTheList() {
+        val title = "Вынести мусор"
+        compose.onNodeWithText(title).performClick()
+
+        openDeleteConfirmation()
+        compose.onNodeWithText("Отмена").performClick()
+        assertDetailText(title)
+        compose.runOnIdle {
+            assertEquals(ChoreRoutes.DETAIL, navController.currentDestination?.route)
+        }
+
+        openDeleteConfirmation()
+        compose.onNode(hasText("Удалить") and hasAnyAncestor(isDialog())).performClick()
+        waitForText("Выберите дело, чтобы посмотреть очередь")
+
+        compose.onNodeWithText(title).assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(ChoreRoutes.LIST, navController.currentDestination?.route)
+        }
+    }
+
+    private fun openDeleteConfirmation() {
+        compose.onNodeWithText("Удалить").performScrollTo().performClick()
+        compose.onNodeWithText("Удалить дело?").assertIsDisplayed()
     }
 
     private fun assertDetailText(text: String) {
