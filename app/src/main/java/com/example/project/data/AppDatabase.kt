@@ -21,20 +21,7 @@ abstract class AppDatabase : RoomDatabase() {
         private const val DATABASE_NAME = "whose-turn.db"
 
         internal val demoSeed = object : RoomDatabase.Callback() {
-            private var seedAfterUpgrade = false
-
             override fun onCreate(db: SupportSQLiteDatabase) = seed(db)
-
-            override fun onDestructiveMigration(db: SupportSQLiteDatabase) {
-                seedAfterUpgrade = true
-            }
-
-            override fun onOpen(db: SupportSQLiteDatabase) {
-                if (seedAfterUpgrade) {
-                    seedAfterUpgrade = false
-                    seed(db)
-                }
-            }
 
             private fun seed(db: SupportSQLiteDatabase) {
                 val chores = loadDemoChores()
@@ -76,10 +63,10 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        fun create(context: Context): AppDatabase =
-            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, DATABASE_NAME)
+        fun create(context: Context, databaseName: String = DATABASE_NAME): AppDatabase =
+            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, databaseName)
                 .addCallback(demoSeed)
-                .fallbackToDestructiveMigration(dropAllTables = true)
+                .addMigrations(migrateChoreSchedule)
                 .build()
     }
 }
