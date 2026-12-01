@@ -53,6 +53,7 @@ import com.example.project.chores.ui.ChoreNotFoundScreen
 import com.example.project.people.Person
 import com.example.project.people.ui.PeopleRoute
 import com.example.project.settings.ui.SettingsRoute
+import com.example.project.weather.WeatherViewModel
 import com.example.project.weather.ui.WeatherRoute
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -63,6 +64,8 @@ fun ChoresApp(
     viewModel: ChoresViewModel,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
+    weatherViewModel: WeatherViewModel? = null,
+    showChoresRequest: Int = 0,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -71,6 +74,10 @@ fun ChoresApp(
     val isDetail = currentRoute == ChoreRoutes.DETAIL
     val resources = LocalResources.current
     val hapticFeedback = LocalHapticFeedback.current
+
+    LaunchedEffect(showChoresRequest) {
+        if (showChoresRequest > 0) navController.navigateToTab(ChoreRoutes.LIST)
+    }
 
     LaunchedEffect(viewModel, navController, resources, hapticFeedback) {
         var snackbarJob: Job? = null
@@ -181,7 +188,7 @@ fun ChoresApp(
                 PeopleRoute(snackbarHostState = snackbarHostState)
             }
             composable(ChoreRoutes.WEATHER) {
-                WeatherRoute()
+                if (weatherViewModel == null) WeatherRoute() else WeatherRoute(viewModel = weatherViewModel)
             }
             composable(ChoreRoutes.SETTINGS) {
                 SettingsRoute()
