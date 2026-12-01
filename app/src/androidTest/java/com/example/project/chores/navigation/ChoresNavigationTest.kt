@@ -217,7 +217,7 @@ class ChoresNavigationTest {
         compose.onNodeWithText("Сохранить").performClick()
 
         assertDetailText("Сегодня · Раз в 2 недели")
-        compose.onNodeWithText(editedTitle).assertIsDisplayed()
+        assertDetailText(editedTitle)
         compose.onNodeWithContentDescription("Назад").performClick()
 
         waitForText(editedTitle)

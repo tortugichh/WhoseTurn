@@ -61,6 +61,9 @@
     <string name="chore_camera_retake">Переснять</string>
     <string name="chore_camera_confirm">Готово</string>
     <string name="chore_camera_save_error">Не удалось сохранить фото. Попробуйте ещё раз.</string>
+    <string name="chore_photo_title">Фото выполнения</string>
+    <string name="chore_photo_open">Открыть фото на весь экран</string>
+    <string name="chore_photo_close">Закрыть фото</string>
     <string name="chore_complete_feedback">Готово. Теперь очередь: %1$s</string>
     <string name="chores_load_error">Не удалось загрузить дела</string>
     <string name="chores_write_error">Не удалось сохранить изменения</string>
