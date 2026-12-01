@@ -1,15 +1,3 @@
-# Whose Turn?
+# App module
 
-An Android app for sharing household chores. Each chore has its own participant order. When someone marks a chore as done, the turn moves to the next person. After the last person, the order starts again.
-
-## Team
-- Samedulla Askhat 240103056
-- Maksatuly Nurmuhamed 240103077
-- Otesh Daniyar 24010385
-
-## Features
-
-- See who is responsible for each chore and their position in the rotation.
-- Mark a chore as done to pass the turn to the next participant.
-- See who completed each chore most recently.
-- Reset all rotations to their starting positions after confirming the action.
+The `app` module contains the Whose Turn? Android application. For the full feature list, architecture, technologies, build instructions, screenshots, and team contributions, see the [project README](../README.md).
