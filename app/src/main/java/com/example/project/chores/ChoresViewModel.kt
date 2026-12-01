@@ -62,17 +62,19 @@ class ChoresViewModel(private val repository: ChoresRepository) : ViewModel() {
         }
     }
 
+    private val turnsInProgress = mutableSetOf<String>()
+
     fun refreshToday() {
         repository.refreshToday()
     }
 
-    fun complete(taskId: String, photoPath: String? = null) = write {
-        val nextPerson = repository.complete(taskId, photoPath) ?: return@write
+    fun complete(taskId: String, photoPath: String? = null) = passTurnOnce(taskId) {
+        val nextPerson = repository.complete(taskId, photoPath) ?: return@passTurnOnce
         eventChannel.send(ChoresEvent.Completed(nextPerson))
     }
 
-    fun skip(taskId: String) = write {
-        val nextPerson = repository.skip(taskId) ?: return@write
+    fun skip(taskId: String) = passTurnOnce(taskId) {
+        val nextPerson = repository.skip(taskId) ?: return@passTurnOnce
         eventChannel.send(ChoresEvent.Skipped(nextPerson))
     }
 
@@ -87,6 +89,17 @@ class ChoresViewModel(private val repository: ChoresRepository) : ViewModel() {
     fun delete(id: String) = write {
         repository.delete(id)
         eventChannel.send(ChoresEvent.Deleted(id))
+    }
+
+    private fun passTurnOnce(taskId: String, action: suspend () -> Unit) {
+        if (!turnsInProgress.add(taskId)) return
+        write {
+            try {
+                action()
+            } finally {
+                turnsInProgress.remove(taskId)
+            }
+        }
     }
 
     private fun write(action: suspend () -> Unit) {
