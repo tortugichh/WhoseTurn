@@ -2,12 +2,15 @@ package com.example.project.reminders
 
 import android.Manifest
 import android.app.Notification
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.example.project.MainActivity
 import com.example.project.R
 import com.example.project.data.DueChoreReminder
 
@@ -54,9 +57,21 @@ class ReminderNotifier(private val context: Context) : ReminderNotifications {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setOnlyAlertOnce(true)
+            .setContentIntent(openChoresIntent())
             .setAutoCancel(true)
             .build()
     }
+
+    fun showChoresIntent(): Intent = Intent(context, MainActivity::class.java)
+        .setAction(ACTION_SHOW_CHORES)
+        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+    private fun openChoresIntent(): PendingIntent = PendingIntent.getActivity(
+        context,
+        REQUEST_SHOW_CHORES,
+        showChoresIntent(),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
     private fun createChannel() {
         manager.createNotificationChannel(
@@ -72,7 +87,9 @@ class ReminderNotifier(private val context: Context) : ReminderNotifications {
             PackageManager.PERMISSION_GRANTED
 
     companion object {
+        const val ACTION_SHOW_CHORES = "com.example.project.action.SHOW_CHORES"
         const val CHANNEL_ID = "chore_reminders"
+        private const val REQUEST_SHOW_CHORES = 0
         const val NOTIFICATION_ID = 1001
         private const val MAX_LINES = 5
     }

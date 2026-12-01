@@ -1,13 +1,18 @@
 package com.example.project.reminders
 
 import android.app.Notification
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.project.MainActivity
 import com.example.project.data.DueChoreReminder
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,5 +68,20 @@ class ReminderNotifierTest {
         assertEquals("7 дел ждут", notification.extras.getString(Notification.EXTRA_TITLE))
         assertEquals(5, notification.extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.size)
         assertEquals("и ещё 2", notification.extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT).toString())
+    }
+
+    @Test
+    fun tappingTheNotificationOpensTheChoresList() {
+        val notification = notifier.build(listOf(reminder("dishes", "Вымыть посуду", "Асхат")))
+        val intent = notifier.showChoresIntent()
+
+        assertNotNull(notification.contentIntent)
+        assertTrue(notification.flags and Notification.FLAG_AUTO_CANCEL != 0)
+        assertEquals(ReminderNotifier.ACTION_SHOW_CHORES, intent.action)
+        assertEquals(ComponentName(context, MainActivity::class.java), intent.component)
+        assertTrue(intent.flags and Intent.FLAG_ACTIVITY_SINGLE_TOP != 0)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            assertTrue(notification.contentIntent.isImmutable)
+        }
     }
 }
