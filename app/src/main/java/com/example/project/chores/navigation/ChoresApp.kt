@@ -34,7 +34,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,6 +60,7 @@ import com.example.project.chores.ChoresEvent
 import com.example.project.chores.ChoresUiState
 import com.example.project.chores.ChoresViewModel
 import com.example.project.chores.ui.CameraPermissionDeniedDialog
+import com.example.project.chores.ui.ChoreCameraScreen
 import com.example.project.chores.ui.ChoreDetailScreen
 import com.example.project.chores.ui.ChoreListScreen
 import com.example.project.chores.ui.ChoreNotFoundScreen
@@ -85,7 +85,7 @@ fun ChoresApp(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val currentRoute = backStackEntry?.destination?.route
-    val isDetail = currentRoute == ChoreRoutes.DETAIL
+    val showBack = currentRoute in listOf(ChoreRoutes.DETAIL, ChoreRoutes.PHOTO, ChoreRoutes.SETTINGS)
     val resources = LocalResources.current
     val hapticFeedback = LocalHapticFeedback.current
 
@@ -126,13 +126,14 @@ fun ChoresApp(
         topBar = {
             TopAppBar(
                 title = {
-                    when {
-                        isDetail -> Text(stringResource(R.string.chore_detail_title))
-                        currentRoute == ChoreRoutes.SETTINGS -> Text(stringResource(R.string.settings_title))
+                    when (currentRoute) {
+                        ChoreRoutes.DETAIL -> Text(stringResource(R.string.chore_detail_title))
+                        ChoreRoutes.PHOTO -> Text(stringResource(R.string.chore_camera_title))
+                        ChoreRoutes.SETTINGS -> Text(stringResource(R.string.settings_title))
                     }
                 },
                 navigationIcon = {
-                    if (isDetail || currentRoute == ChoreRoutes.SETTINGS) {
+                    if (showBack) {
                         IconButton(onClick = { navController.navigateUp() }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_arrow_back),
@@ -142,7 +143,7 @@ fun ChoresApp(
                     }
                 },
                 actions = {
-                    if (!isDetail && currentRoute != ChoreRoutes.SETTINGS) {
+                    if (!showBack) {
                         IconButton(onClick = {
                             navController.navigate(ChoreRoutes.SETTINGS) { launchSingleTop = true }
                         }) {
@@ -156,7 +157,7 @@ fun ChoresApp(
             )
         },
         bottomBar = {
-            if (!isDetail && currentRoute != ChoreRoutes.SETTINGS) {
+            if (!showBack) {
                 NavigationBar {
                     listOf(
                         Triple(ChoreRoutes.LIST, R.drawable.ic_home, R.string.navigation_chores),
@@ -217,11 +218,11 @@ fun ChoresApp(
 
                     if (chore != null) {
                         val context = LocalContext.current
-                        val scope = rememberCoroutineScope()
                         var showPermissionDenied by rememberSaveable(chore.id) { mutableStateOf(false) }
-                        val permissionGrantedMessage = stringResource(R.string.chore_camera_permission_granted)
                         val onCameraPermissionGranted: () -> Unit = {
-                            scope.launch { snackbarHostState.showSnackbar(permissionGrantedMessage) }
+                            if (navController.currentBackStackEntry == entry) {
+                                navController.navigate(ChoreRoutes.photo(chore.id)) { launchSingleTop = true }
+                            }
                         }
                         val cameraPermission = rememberLauncherForActivityResult(
                             ActivityResultContracts.RequestPermission(),
@@ -265,6 +266,19 @@ fun ChoresApp(
                         ChoreNotFoundScreen(
                             onBackToList = { navController.popBackStack(ChoreRoutes.LIST, false) },
                         )
+                    }
+                }
+            }
+            composable(
+                route = ChoreRoutes.PHOTO,
+                arguments = listOf(navArgument(ChoreRoutes.TASK_ID) { type = NavType.StringType }),
+            ) { entry ->
+                WithChores(state, viewModel::retry) { chores, _ ->
+                    val taskId = entry.arguments?.getString(ChoreRoutes.TASK_ID)
+                    if (chores.any { it.id == taskId }) {
+                        ChoreCameraScreen()
+                    } else {
+                        ChoreNotFoundScreen(onBackToList = { navController.popBackStack(ChoreRoutes.LIST, false) })
                     }
                 }
             }
