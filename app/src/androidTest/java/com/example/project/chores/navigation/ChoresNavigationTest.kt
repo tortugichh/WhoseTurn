@@ -1,6 +1,7 @@
 package com.example.project.chores.navigation
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -23,6 +24,10 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.example.project.chores.ChoresViewModel
 import com.example.project.ui.theme.ProjectTheme
+import com.example.project.weather.ChoreTip
+import com.example.project.weather.DayForecast
+import com.example.project.weather.WeatherViewModel
+import com.example.project.weather.data.ForecastRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -43,8 +48,31 @@ class ChoresNavigationTest {
         compose.setContent {
             val choresViewModel: ChoresViewModel = viewModel(factory = ChoresViewModel.Factory)
             navController = rememberNavController()
+            val weatherViewModel = remember {
+                WeatherViewModel(
+                    ForecastRepository {
+                        listOf(
+                            DayForecast(
+                                date = "2026-12-03",
+                                dayName = "четверг",
+                                label = "Ясно",
+                                iconUrl = "",
+                                minTemp = 2,
+                                maxTemp = 10,
+                                rainChance = 0,
+                                weatherCode = 0,
+                                choreTip = ChoreTip.DoLaundry,
+                            ),
+                        )
+                    },
+                )
+            }
             ProjectTheme {
-                ChoresApp(viewModel = choresViewModel, navController = navController)
+                ChoresApp(
+                    viewModel = choresViewModel,
+                    navController = navController,
+                    weatherViewModel = weatherViewModel,
+                )
             }
         }
     }
@@ -93,12 +121,44 @@ class ChoresNavigationTest {
             click()
         }
 
-        compose.onNodeWithText("Выполнено").assertExists()
+        compose.onNodeWithText("Выполнено").assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(ChoreRoutes.LIST, navController.previousBackStackEntry?.destination?.route)
         }
         compose.onNodeWithContentDescription("Назад").performClick()
         compose.onNodeWithText("Выберите дело, чтобы посмотреть очередь").assertIsDisplayed()
+    }
+
+    @Test
+    fun toolbarBackFromSettingsReturnsToPeopleTab() {
+        compose.onNode(hasText("Люди") and hasClickAction()).performClick()
+        waitForText("Все дела идут по очереди в этом порядке")
+        compose.onNodeWithContentDescription("Настройки").performClick()
+        waitForText("Тема")
+        compose.runOnIdle { assertEquals(ChoreRoutes.SETTINGS, navController.currentDestination?.route) }
+
+        compose.onNodeWithContentDescription("Назад").performClick()
+
+        waitForText("Все дела идут по очереди в этом порядке")
+        compose.runOnIdle { assertEquals(ChoreRoutes.PEOPLE, navController.currentDestination?.route) }
+        compose.onNode(hasText("Погода") and hasClickAction()).assertIsDisplayed()
+    }
+
+    @Test
+    fun systemBackFromSettingsReturnsToWeatherTab() {
+        compose.onNode(hasText("Погода") and hasClickAction()).performClick()
+        waitForText("Ясно")
+        compose.onNodeWithContentDescription("Настройки").performClick()
+        waitForText("Тема")
+        compose.runOnIdle { assertEquals(ChoreRoutes.SETTINGS, navController.currentDestination?.route) }
+
+        compose.activityRule.scenario.onActivity { activity ->
+            activity.onBackPressedDispatcher.onBackPressed()
+        }
+
+        waitForText("Ясно")
+        compose.runOnIdle { assertEquals(ChoreRoutes.WEATHER, navController.currentDestination?.route) }
+        compose.onNode(hasText("Дела") and hasClickAction()).assertIsDisplayed()
     }
 
     @Test
