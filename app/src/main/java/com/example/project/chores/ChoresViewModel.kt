@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import java.io.File
+import java.io.IOException
 
 sealed interface ChoresUiState {
     data object Loading : ChoresUiState
@@ -71,6 +73,23 @@ class ChoresViewModel(private val repository: ChoresRepository) : ViewModel() {
     fun complete(taskId: String, photoPath: String? = null) = passTurnOnce(taskId) {
         val nextPerson = repository.complete(taskId, photoPath) ?: return@passTurnOnce
         eventChannel.send(ChoresEvent.Completed(nextPerson))
+    }
+
+    internal suspend fun completeWithPhoto(taskId: String, draft: File): Boolean {
+        if (!turnsInProgress.add(taskId)) return false
+        return try {
+            val nextPerson = repository.completeWithPhoto(taskId, draft) ?: return false
+            eventChannel.send(ChoresEvent.Completed(nextPerson))
+            true
+        } catch (error: IOException) {
+            Log.e(TAG, "Could not save the chore photo", error)
+            false
+        } catch (error: SQLiteException) {
+            Log.e(TAG, "Could not complete the chore with a photo", error)
+            false
+        } finally {
+            turnsInProgress.remove(taskId)
+        }
     }
 
     fun skip(taskId: String) = passTurnOnce(taskId) {

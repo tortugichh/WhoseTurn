@@ -14,7 +14,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 
 class ChoresRepository(
@@ -100,9 +103,36 @@ class ChoresRepository(
     }
 
     suspend fun delete(id: String) {
-        val photoPath = choreDao.find(id)?.lastPhotoPath
-        choreDao.delete(id)
+        val photoPath = database.withTransaction {
+            val path = choreDao.find(id)?.lastPhotoPath
+            choreDao.delete(id)
+            path
+        }
         deletePhoto(photoPath)
+    }
+
+    internal suspend fun completeWithPhoto(id: String, draft: File): String? = withContext(Dispatchers.IO) {
+        val directory = checkNotNull(draft.parentFile)
+        var timestamp = System.currentTimeMillis()
+        var savedPhoto = File(directory, "$id-$timestamp.jpg")
+        while (!savedPhoto.createNewFile()) {
+            timestamp++
+            savedPhoto = File(directory, "$id-$timestamp.jpg")
+        }
+
+        if (!draft.renameTo(savedPhoto)) {
+            savedPhoto.delete()
+            throw IOException("Could not move the chore photo")
+        }
+
+        var saved = false
+        try {
+            val nextPerson = complete(id, savedPhoto.path)
+            saved = nextPerson != null
+            nextPerson
+        } finally {
+            if (!saved && !savedPhoto.renameTo(draft)) savedPhoto.delete()
+        }
     }
 
     suspend fun complete(id: String, photoPath: String? = null): String? {

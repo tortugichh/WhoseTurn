@@ -57,7 +57,10 @@
     <string name="chore_camera_switch">Сменить камеру</string>
     <string name="chore_camera_unavailable">Камера недоступна</string>
     <string name="chore_camera_capture_error">Не удалось сделать фото. Попробуйте ещё раз.</string>
-    <string name="chore_camera_photo_taken">Фото сделано</string>
+    <string name="chore_camera_photo_preview">Предпросмотр снимка</string>
+    <string name="chore_camera_retake">Переснять</string>
+    <string name="chore_camera_confirm">Готово</string>
+    <string name="chore_camera_save_error">Не удалось сохранить фото. Попробуйте ещё раз.</string>
     <string name="chore_complete_feedback">Готово. Теперь очередь: %1$s</string>
     <string name="chores_load_error">Не удалось загрузить дела</string>
     <string name="chores_write_error">Не удалось сохранить изменения</string>

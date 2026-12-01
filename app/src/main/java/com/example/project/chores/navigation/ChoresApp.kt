@@ -275,8 +275,13 @@ fun ChoresApp(
             ) { entry ->
                 WithChores(state, viewModel::retry) { chores, _ ->
                     val taskId = entry.arguments?.getString(ChoreRoutes.TASK_ID)
-                    if (chores.any { it.id == taskId }) {
-                        ChoreCameraScreen()
+                    if (taskId != null && chores.any { it.id == taskId }) {
+                        ChoreCameraScreen(
+                            onConfirm = { draft -> viewModel.completeWithPhoto(taskId, draft) },
+                            onSaved = {
+                                if (navController.currentBackStackEntry == entry) navController.popBackStack()
+                            },
+                        )
                     } else {
                         ChoreNotFoundScreen(onBackToList = { navController.popBackStack(ChoreRoutes.LIST, false) })
                     }

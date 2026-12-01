@@ -7,14 +7,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executor
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal class ChorePhotoDraft : ViewModel() {
     var photo by mutableStateOf<File?>(null)
         private set
     var captureFailed by mutableStateOf(false)
+        private set
+    var saveFailed by mutableStateOf(false)
+        private set
+    var isSaving by mutableStateOf(false)
+        private set
+    var saved by mutableStateOf(false)
         private set
 
     private var pending by mutableStateOf<File?>(null)
@@ -53,10 +63,40 @@ internal class ChorePhotoDraft : ViewModel() {
         )
     }
 
+    fun retake() {
+        if (isSaving) return
+        photo?.delete()
+        photo = null
+        saveFailed = false
+    }
+
+    fun confirm(save: suspend (File) -> Boolean) {
+        val file = photo ?: return
+        if (isSaving) return
+        isSaving = true
+        saveFailed = false
+        viewModelScope.launch {
+            // A confirmed write must finish moving the file and updating Room together.
+            withContext(NonCancellable) {
+                val completed = save(file)
+                isSaving = false
+                if (completed) {
+                    photo = null
+                    saved = true
+                } else if (photo == null) {
+                    file.delete()
+                } else {
+                    saveFailed = true
+                }
+            }
+        }
+    }
+
     override fun onCleared() {
         pending?.delete()
         pending = null
-        photo?.delete()
+        if (!isSaving) photo?.delete()
+        photo = null
     }
 
     private fun fail(error: Exception) {

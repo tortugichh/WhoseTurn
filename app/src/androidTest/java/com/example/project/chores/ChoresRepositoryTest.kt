@@ -11,6 +11,8 @@ import com.example.project.data.DueChoreReminder
 import com.example.project.data.PersonEntity
 import com.example.project.data.TestHousehold
 import com.example.project.people.data.PeopleRepository
+import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -288,6 +290,23 @@ class ChoresRepositoryTest {
         chores.complete("trash")
         assertNull(chore("Вынести мусор").lastPhotoPath)
         assertTrue(!second.exists())
+    }
+
+    @Test
+    fun confirmingPhotoRestoresDraftWhenTheChoreCannotBeCompleted() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val directory = File(context.cacheDir, UUID.randomUUID().toString())
+        assertTrue(directory.mkdir())
+        try {
+            val draft = File(directory, "draft.jpg").apply { writeText("draft photo") }
+
+            assertNull(chores.completeWithPhoto("missing", draft))
+
+            assertEquals("draft photo", draft.readText())
+            assertEquals(listOf(draft), directory.listFiles()?.toList())
+        } finally {
+            directory.deleteRecursively()
+        }
     }
 
     @Test

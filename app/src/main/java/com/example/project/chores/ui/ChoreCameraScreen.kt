@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -38,18 +40,39 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
 import com.example.project.R
 import java.io.File
 import kotlinx.coroutines.CancellationException
 
 @Composable
-internal fun ChoreCameraScreen(draft: ChorePhotoDraft = viewModel()) {
+internal fun ChoreCameraScreen(
+    onConfirm: suspend (File) -> Boolean,
+    onSaved: () -> Unit,
+    draft: ChorePhotoDraft = viewModel(),
+) {
+    var lensFacing by rememberSaveable { mutableIntStateOf(CameraSelector.LENS_FACING_BACK) }
+    LaunchedEffect(draft.saved) {
+        if (draft.saved) onSaved()
+    }
+    if (draft.saved) return
+    val photo = draft.photo
+    if (photo != null) {
+        ChorePhotoReview(
+            photo = photo,
+            saving = draft.isSaving,
+            saveFailed = draft.saveFailed,
+            onRetake = draft::retake,
+            onConfirm = { draft.confirm(onConfirm) },
+        )
+        return
+    }
+
     val context = LocalContext.current
     val view = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var provider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     var availableLenses by remember { mutableStateOf<List<Int>>(emptyList()) }
-    var lensFacing by rememberSaveable { mutableIntStateOf(CameraSelector.LENS_FACING_BACK) }
     var cameraUnavailable by remember { mutableStateOf(false) }
     var capture by remember { mutableStateOf<ImageCapture?>(null) }
     var surfaceRequest by remember { mutableStateOf<SurfaceRequest?>(null) }
@@ -115,8 +138,6 @@ internal fun ChoreCameraScreen(draft: ChorePhotoDraft = viewModel()) {
         }
         if (draft.captureFailed) {
             Text(stringResource(R.string.chore_camera_capture_error), color = MaterialTheme.colorScheme.error)
-        } else if (draft.photo != null) {
-            Text(stringResource(R.string.chore_camera_photo_taken))
         }
         if (availableLenses.size > 1) {
             OutlinedButton(
@@ -142,6 +163,46 @@ internal fun ChoreCameraScreen(draft: ChorePhotoDraft = viewModel()) {
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(R.string.chore_camera_take_photo))
+        }
+    }
+}
+
+@Composable
+private fun ChorePhotoReview(
+    photo: File,
+    saving: Boolean,
+    saveFailed: Boolean,
+    onRetake: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        AsyncImage(
+            model = photo,
+            contentDescription = stringResource(R.string.chore_camera_photo_preview),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentScale = ContentScale.Fit,
+        )
+        if (saveFailed) {
+            Text(stringResource(R.string.chore_camera_save_error), color = MaterialTheme.colorScheme.error)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(
+                onClick = onRetake,
+                enabled = !saving,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(stringResource(R.string.chore_camera_retake))
+            }
+            Button(
+                onClick = onConfirm,
+                enabled = !saving,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(stringResource(R.string.chore_camera_confirm))
+            }
         }
     }
 }
