@@ -106,6 +106,8 @@ private fun WeatherDayCard(day: DayForecast) {
                 contentDescription = day.label,
                 modifier = Modifier.size(48.dp),
                 contentScale = ContentScale.Fit,
+                placeholder = androidx.compose.ui.res.painterResource(R.drawable.ic_weather),
+                error = androidx.compose.ui.res.painterResource(R.drawable.ic_weather),
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(day.dayName.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium)
