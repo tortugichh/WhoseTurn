@@ -14,6 +14,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.project.MainActivity
 import com.example.project.chores.data.ChoresRepository
 import com.example.project.data.AppDatabase
+import com.example.project.people.data.PeopleRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -64,7 +65,9 @@ class PersistentChoresDatabase : ExternalResource() {
 
     override fun before() {
         database = AppDatabase.create(context, name)
-        (context.applicationContext as TestApplication).choresRepository = ChoresRepository(database)
+        val app = context.applicationContext as TestApplication
+        app.choresRepository = ChoresRepository(database)
+        app.peopleRepository = PeopleRepository(database)
     }
 
     override fun after() {

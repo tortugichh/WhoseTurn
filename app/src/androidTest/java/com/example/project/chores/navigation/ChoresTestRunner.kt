@@ -9,6 +9,8 @@ import com.example.project.WhoseTurnApplication
 import com.example.project.chores.data.ChoresRepository
 import com.example.project.chores.data.currentEpochDay
 import com.example.project.data.AppDatabase
+import com.example.project.data.TestHousehold
+import com.example.project.people.data.PeopleRepository
 import org.junit.rules.ExternalResource
 
 class ChoresTestRunner : AndroidJUnitRunner() {
@@ -21,6 +23,7 @@ class ChoresTestRunner : AndroidJUnitRunner() {
 
 class TestApplication : WhoseTurnApplication() {
     override lateinit var choresRepository: ChoresRepository
+    override lateinit var peopleRepository: PeopleRepository
     override val syncRemindersOnStart = false
 }
 
@@ -34,9 +37,10 @@ class FreshChoresDatabase(private val today: () -> Long = { currentEpochDay() })
             .allowMainThreadQueries()
             .setQueryExecutor { it.run() }
             .setTransactionExecutor { it.run() }
-            .addCallback(AppDatabase.demoSeed)
+            .addCallback(TestHousehold)
             .build()
         app.choresRepository = ChoresRepository(database, today)
+        app.peopleRepository = PeopleRepository(database)
     }
 
     override fun after() {

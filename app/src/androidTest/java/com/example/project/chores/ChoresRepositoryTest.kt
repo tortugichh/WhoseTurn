@@ -9,6 +9,7 @@ import com.example.project.data.AppDatabase
 import com.example.project.data.ChoreEntity
 import com.example.project.data.DueChoreReminder
 import com.example.project.data.PersonEntity
+import com.example.project.data.TestHousehold
 import com.example.project.people.data.PeopleRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -31,7 +32,7 @@ class ChoresRepositoryTest {
     fun openDatabase() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
-            .addCallback(AppDatabase.demoSeed)
+            .addCallback(TestHousehold)
             .build()
         chores = ChoresRepository(database, today = { today })
         people = PeopleRepository(database)
