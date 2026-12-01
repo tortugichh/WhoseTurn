@@ -4,12 +4,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.project.chores.data.ChoresRepository
 import com.example.project.data.AppDatabase
+import com.example.project.data.TestHousehold
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
@@ -19,6 +21,11 @@ class ChoresPersistenceTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val databaseName = "chores-persistence-${UUID.randomUUID()}.db"
     private val today = 20_000L
+
+    @Before
+    fun createHousehold() = runBlocking {
+        withDatabase { database, _ -> TestHousehold.seed(database) }
+    }
 
     @After
     fun deleteDatabase() {

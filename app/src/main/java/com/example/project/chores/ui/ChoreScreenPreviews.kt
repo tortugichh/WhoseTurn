@@ -8,13 +8,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.project.chores.Chore
-import com.example.project.chores.data.loadDemoChores
+import com.example.project.chores.ChoreIcon
 import com.example.project.people.Person
 import com.example.project.ui.theme.ProjectTheme
 
 private val previewPeople = listOf(Person(1, "Асхат"), Person(2, "Данияр"), Person(3, "Нурмек"))
 
-private val initialChores: List<Chore> = loadDemoChores()
+private val initialChores: List<Chore> = listOf(
+    Chore(
+        id = "trash",
+        title = "Вынести мусор",
+        participants = listOf("Асхат", "Данияр", "Нурмек"),
+        icon = ChoreIcon.Trash,
+        repeatDays = 3,
+        dueInDays = 1,
+    ),
+    Chore(
+        id = "dishes",
+        title = "Помыть посуду",
+        participants = listOf("Данияр", "Нурмек", "Асхат"),
+        icon = ChoreIcon.Dishes,
+        repeatDays = 1,
+    ),
+)
 
 private val choresAfterTrash: List<Chore> = initialChores.map { chore ->
     if (chore.id == "trash") chore.advance() else chore
