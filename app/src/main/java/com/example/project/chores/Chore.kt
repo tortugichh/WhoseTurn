@@ -10,6 +10,7 @@ data class Chore(
     val participantIds: List<Long> = emptyList(),
     val repeatDays: Int = 7,
     val dueInDays: Int = 0,
+    val lastPhotoPath: String? = null,
 ) {
     val currentParticipant: String?
         get() = participants.getOrNull(currentIndex)

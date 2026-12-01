@@ -271,4 +271,34 @@ class ChoresRepositoryTest {
             assertEquals("Али", chore.participants.last())
         }
     }
+
+    @Test
+    fun completingWithAPhotoKeepsOnlyTheLatestPhoto() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val first = java.io.File.createTempFile("trash-first", ".jpg", context.cacheDir)
+        val second = java.io.File.createTempFile("trash-second", ".jpg", context.cacheDir)
+
+        chores.complete("trash", first.path)
+        assertEquals(first.path, chore("Вынести мусор").lastPhotoPath)
+
+        chores.complete("trash", second.path)
+        assertEquals(second.path, chore("Вынести мусор").lastPhotoPath)
+        assertTrue(!first.exists())
+
+        chores.complete("trash")
+        assertNull(chore("Вынести мусор").lastPhotoPath)
+        assertTrue(!second.exists())
+    }
+
+    @Test
+    fun deletingAChoreDeletesItsPhoto() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val photo = java.io.File.createTempFile("dishes", ".jpg", context.cacheDir)
+        chores.complete("dishes", photo.path)
+
+        chores.delete("dishes")
+
+        assertNull(database.choreDao().find("dishes"))
+        assertTrue(!photo.exists())
+    }
 }

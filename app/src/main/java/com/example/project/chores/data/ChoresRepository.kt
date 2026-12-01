@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import java.io.File
 import java.util.UUID
 
 class ChoresRepository(
@@ -99,11 +100,27 @@ class ChoresRepository(
     }
 
     suspend fun delete(id: String) {
+        val photoPath = choreDao.find(id)?.lastPhotoPath
         choreDao.delete(id)
+        deletePhoto(photoPath)
     }
 
-    suspend fun complete(id: String): String? = passTurn(id) { chore, currentName ->
-        chore.copy(lastCompletedBy = currentName, dueDay = today() + chore.repeatDays)
+    suspend fun complete(id: String, photoPath: String? = null): String? {
+        var oldPhotoPath: String? = null
+        val nextName = passTurn(id) { chore, currentName ->
+            oldPhotoPath = chore.lastPhotoPath
+            chore.copy(
+                lastCompletedBy = currentName,
+                dueDay = today() + chore.repeatDays,
+                lastPhotoPath = photoPath,
+            )
+        }
+        if (nextName != null && oldPhotoPath != photoPath) deletePhoto(oldPhotoPath)
+        return nextName
+    }
+
+    private fun deletePhoto(path: String?) {
+        path?.let { File(it).delete() }
     }
 
     suspend fun skip(id: String): String? = passTurn(id) { chore, _ -> chore }
@@ -150,5 +167,6 @@ private fun ChoreEntity.toChore(memberIds: List<Long>, people: List<PersonEntity
         participantIds = members,
         repeatDays = repeatDays,
         dueInDays = (dueDay - today).toInt(),
+        lastPhotoPath = lastPhotoPath,
     )
 }
