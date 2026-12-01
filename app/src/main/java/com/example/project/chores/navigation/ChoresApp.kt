@@ -76,7 +76,7 @@ fun ChoresApp(
     val hapticFeedback = LocalHapticFeedback.current
 
     LaunchedEffect(showChoresRequest) {
-        if (showChoresRequest > 0) navController.navigateToTab(ChoreRoutes.LIST)
+        if (showChoresRequest > 0) navController.navigateToChoresRoot()
     }
 
     LaunchedEffect(viewModel, navController, resources, hapticFeedback) {
@@ -226,6 +226,13 @@ private fun NavHostController.navigateToTab(route: String) {
         popUpTo(ChoreRoutes.LIST) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+}
+
+private fun NavHostController.navigateToChoresRoot() {
+    navigate(ChoreRoutes.LIST) {
+        popUpTo(ChoreRoutes.LIST)
+        launchSingleTop = true
     }
 }
 
