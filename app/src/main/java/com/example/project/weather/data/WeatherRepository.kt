@@ -9,7 +9,7 @@ import java.text.ParsePosition
 import java.util.Locale
 import java.util.TimeZone
 
-interface ForecastRepository {
+fun interface ForecastRepository {
     suspend fun loadForecast(): List<DayForecast>
 }
 
