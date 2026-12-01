@@ -48,6 +48,11 @@
     <string name="chore_add_people_first">Сначала добавьте участников</string>
     <string name="chore_last_completed_by">Последний исполнитель: %1$s</string>
     <string name="chore_complete">Выполнено</string>
+    <string name="chore_complete_with_photo">Выполнено с фото</string>
+    <string name="chore_camera_permission_title">Нужен доступ к камере</string>
+    <string name="chore_camera_permission_denied">Чтобы добавить фото к делу, разрешите доступ к камере в настройках приложения.</string>
+    <string name="chore_camera_permission_open_settings">Открыть настройки</string>
+    <string name="chore_camera_permission_granted">Доступ к камере разрешён</string>
     <string name="chore_complete_feedback">Готово. Теперь очередь: %1$s</string>
     <string name="chores_load_error">Не удалось загрузить дела</string>
     <string name="chores_write_error">Не удалось сохранить изменения</string>

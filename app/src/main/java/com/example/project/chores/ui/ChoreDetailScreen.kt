@@ -14,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +42,7 @@ fun ChoreDetailScreen(
     chore: Chore,
     people: List<Person>,
     onComplete: () -> Unit,
+    onCompleteWithPhoto: () -> Unit,
     onSkip: () -> Unit,
     onEdit: (ChoreDraft) -> Unit,
     onDelete: () -> Unit,
@@ -125,12 +127,21 @@ fun ChoreDetailScreen(
             ParticipantRotation(chore = chore)
         }
 
-        Button(
-            onClick = onComplete,
-            enabled = participant != null,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(R.string.chore_complete))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = onComplete,
+                enabled = participant != null,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.chore_complete))
+            }
+            OutlinedButton(
+                onClick = onCompleteWithPhoto,
+                enabled = participant != null,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.chore_complete_with_photo))
+            }
         }
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -192,6 +203,28 @@ fun ChoreDetailScreen(
 }
 
 private enum class ChoreDialog { Edit, Delete }
+
+@Composable
+internal fun CameraPermissionDeniedDialog(
+    onDismiss: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.chore_camera_permission_title)) },
+        text = { Text(stringResource(R.string.chore_camera_permission_denied)) },
+        confirmButton = {
+            TextButton(onClick = onOpenSettings) {
+                Text(stringResource(R.string.chore_camera_permission_open_settings))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.chore_dialog_cancel))
+            }
+        },
+    )
+}
 
 @Composable
 private fun ParticipantRotation(

@@ -1,5 +1,12 @@
 package com.example.project.chores.navigation
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -25,15 +32,21 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -47,6 +60,7 @@ import com.example.project.chores.Chore
 import com.example.project.chores.ChoresEvent
 import com.example.project.chores.ChoresUiState
 import com.example.project.chores.ChoresViewModel
+import com.example.project.chores.ui.CameraPermissionDeniedDialog
 import com.example.project.chores.ui.ChoreDetailScreen
 import com.example.project.chores.ui.ChoreListScreen
 import com.example.project.chores.ui.ChoreNotFoundScreen
@@ -202,14 +216,51 @@ fun ChoresApp(
                     val chore = chores.find { it.id == taskId }
 
                     if (chore != null) {
+                        val context = LocalContext.current
+                        val scope = rememberCoroutineScope()
+                        var showPermissionDenied by rememberSaveable(chore.id) { mutableStateOf(false) }
+                        val permissionGrantedMessage = stringResource(R.string.chore_camera_permission_granted)
+                        val onCameraPermissionGranted: () -> Unit = {
+                            scope.launch { snackbarHostState.showSnackbar(permissionGrantedMessage) }
+                        }
+                        val cameraPermission = rememberLauncherForActivityResult(
+                            ActivityResultContracts.RequestPermission(),
+                        ) { granted ->
+                            if (granted) onCameraPermissionGranted() else showPermissionDenied = true
+                        }
+
                         ChoreDetailScreen(
                             chore = chore,
                             people = people,
                             onComplete = { viewModel.complete(chore.id) },
+                            onCompleteWithPhoto = {
+                                val permission = Manifest.permission.CAMERA
+                                val access = ContextCompat.checkSelfPermission(context, permission)
+                                if (access == PackageManager.PERMISSION_GRANTED) {
+                                    onCameraPermissionGranted()
+                                } else {
+                                    cameraPermission.launch(permission)
+                                }
+                            },
                             onSkip = { viewModel.skip(chore.id) },
                             onEdit = { draft -> viewModel.update(chore.id, draft) },
                             onDelete = { viewModel.delete(chore.id) },
                         )
+
+                        if (showPermissionDenied) {
+                            CameraPermissionDeniedDialog(
+                                onDismiss = { showPermissionDenied = false },
+                                onOpenSettings = {
+                                    showPermissionDenied = false
+                                    context.startActivity(
+                                        Intent(
+                                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                            Uri.fromParts("package", context.packageName, null),
+                                        ),
+                                    )
+                                },
+                            )
+                        }
                     } else {
                         ChoreNotFoundScreen(
                             onBackToList = { navController.popBackStack(ChoreRoutes.LIST, false) },
