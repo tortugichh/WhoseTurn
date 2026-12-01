@@ -9,8 +9,12 @@ import java.text.ParsePosition
 import java.util.Locale
 import java.util.TimeZone
 
-class WeatherRepository(private val api: WeatherApi) {
-    suspend fun loadForecast(): List<DayForecast> {
+interface ForecastRepository {
+    suspend fun loadForecast(): List<DayForecast>
+}
+
+class WeatherRepository(private val api: WeatherApi) : ForecastRepository {
+    override suspend fun loadForecast(): List<DayForecast> {
         val daily = api.getForecast().daily ?: return emptyList()
         val dates = daily.dates.orEmpty()
         val codes = daily.weatherCodes.orEmpty()

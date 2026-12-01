@@ -6,9 +6,12 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.project.weather.data.ForecastRepository
 import com.example.project.WhoseTurnApplication
-import com.example.project.weather.data.WeatherRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,19 +26,22 @@ sealed interface WeatherUiState {
     data class Error(val message: String) : WeatherUiState
 }
 
-class WeatherViewModel(private val repository: WeatherRepository) : ViewModel() {
+class WeatherViewModel(private val repository: ForecastRepository) : ViewModel() {
     private val _uiState = MutableStateFlow<WeatherUiState>(WeatherUiState.Loading)
     val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
+    private var loadJob: Job? = null
 
     init {
         retry()
     }
 
     fun retry() {
+        loadJob?.cancel()
         _uiState.value = WeatherUiState.Loading
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             try {
                 val days = repository.loadForecast()
+                currentCoroutineContext().ensureActive()
                 _uiState.value = if (days.isEmpty()) WeatherUiState.Empty else WeatherUiState.Success(days)
             } catch (error: CancellationException) {
                 throw error
