@@ -18,13 +18,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,13 +48,24 @@ internal fun ChoreCameraScreen(draft: ChorePhotoDraft = viewModel()) {
     val view = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var provider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    var availableLenses by remember { mutableStateOf<List<Int>>(emptyList()) }
+    var lensFacing by rememberSaveable { mutableIntStateOf(CameraSelector.LENS_FACING_BACK) }
     var cameraUnavailable by remember { mutableStateOf(false) }
     var capture by remember { mutableStateOf<ImageCapture?>(null) }
     var surfaceRequest by remember { mutableStateOf<SurfaceRequest?>(null) }
 
     LaunchedEffect(context) {
         try {
-            provider = ProcessCameraProvider.awaitInstance(context.applicationContext)
+            val cameraProvider = ProcessCameraProvider.awaitInstance(context.applicationContext)
+            availableLenses = listOf(CameraSelector.LENS_FACING_BACK, CameraSelector.LENS_FACING_FRONT)
+                .filter { cameraProvider.hasCamera(selectorFor(it)) }
+            val firstLens = availableLenses.firstOrNull()
+            if (firstLens == null) {
+                cameraUnavailable = true
+            } else {
+                if (lensFacing !in availableLenses) lensFacing = firstLens
+                provider = cameraProvider
+            }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -61,18 +75,16 @@ internal fun ChoreCameraScreen(draft: ChorePhotoDraft = viewModel()) {
     }
 
     provider?.let { cameraProvider ->
-        DisposableEffect(cameraProvider, lifecycleOwner) {
+        DisposableEffect(cameraProvider, lifecycleOwner, lensFacing) {
             val preview = Preview.Builder().build()
             val imageCapture = ImageCapture.Builder().build()
+            cameraUnavailable = false
+            capture = null
+            surfaceRequest = null
 
             try {
-                val selector = if (cameraProvider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) {
-                    CameraSelector.DEFAULT_BACK_CAMERA
-                } else {
-                    CameraSelector.DEFAULT_FRONT_CAMERA
-                }
                 preview.setSurfaceProvider { surfaceRequest = it }
-                cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, imageCapture)
+                cameraProvider.bindToLifecycle(lifecycleOwner, selectorFor(lensFacing), preview, imageCapture)
                 capture = imageCapture
             } catch (error: Exception) {
                 Log.w(TAG, "Could not open the camera", error)
@@ -106,6 +118,15 @@ internal fun ChoreCameraScreen(draft: ChorePhotoDraft = viewModel()) {
         } else if (draft.photo != null) {
             Text(stringResource(R.string.chore_camera_photo_taken))
         }
+        if (availableLenses.size > 1) {
+            OutlinedButton(
+                onClick = { lensFacing = availableLenses.first { it != lensFacing } },
+                enabled = !draft.isCapturing,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.chore_camera_switch))
+            }
+        }
         Button(
             onClick = {
                 capture?.let { imageCapture ->
@@ -124,5 +145,8 @@ internal fun ChoreCameraScreen(draft: ChorePhotoDraft = viewModel()) {
         }
     }
 }
+
+private fun selectorFor(lensFacing: Int): CameraSelector =
+    CameraSelector.Builder().requireLensFacing(lensFacing).build()
 
 private const val TAG = "ChoreCameraScreen"

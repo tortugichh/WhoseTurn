@@ -54,6 +54,7 @@
     <string name="chore_camera_permission_open_settings">Открыть настройки</string>
     <string name="chore_camera_title">Фото дела</string>
     <string name="chore_camera_take_photo">Сделать фото</string>
+    <string name="chore_camera_switch">Сменить камеру</string>
     <string name="chore_camera_unavailable">Камера недоступна</string>
     <string name="chore_camera_capture_error">Не удалось сделать фото. Попробуйте ещё раз.</string>
     <string name="chore_camera_photo_taken">Фото сделано</string>
