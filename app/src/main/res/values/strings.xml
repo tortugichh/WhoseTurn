@@ -62,6 +62,9 @@
     <string name="settings_reminders_description">Раз в день покажем дела, у которых подошёл срок</string>
     <string name="settings_reminders_blocked">Уведомления выключены. Разрешите их в настройках телефона, иначе напоминания не придут.</string>
     <string name="settings_reminders_open_settings">Открыть настройки</string>
+    <string name="settings_reminders_check_now">Проверить сейчас</string>
+    <string name="settings_reminders_check_queued">Проверка запущена. Если сегодня сводки ещё не было, придёт уведомление.</string>
+    <string name="settings_reminders_check_failed">Не удалось запустить проверку</string>
     <string name="people_title">Люди</string>
     <string name="people_subtitle">Все дела идут по очереди в этом порядке</string>
     <string name="people_empty">Пока никого нет. Добавьте людей, чтобы делить дела.</string>

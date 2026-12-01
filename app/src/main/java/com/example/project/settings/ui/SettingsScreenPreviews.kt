@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.project.settings.ReminderCheckStatus
 import com.example.project.settings.ThemeMode
 import com.example.project.ui.theme.ProjectTheme
 
@@ -19,6 +20,8 @@ private fun SettingsScreenPreview() {
                 notificationsBlocked = false,
                 onRemindersChange = {},
                 onOpenNotificationSettings = {},
+                checkStatus = null,
+                onCheckNow = {},
             )
         }
     }
@@ -36,6 +39,8 @@ private fun DarkSettingsScreenPreview() {
                 notificationsBlocked = true,
                 onRemindersChange = {},
                 onOpenNotificationSettings = {},
+                checkStatus = ReminderCheckStatus.Queued,
+                onCheckNow = {},
             )
         }
     }

@@ -23,6 +23,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -46,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.project.R
 import com.example.project.reminders.ReminderNotifier
+import com.example.project.settings.ReminderCheckStatus
 import com.example.project.settings.SettingsViewModel
 import com.example.project.settings.ThemeMode
 
@@ -56,6 +58,7 @@ fun SettingsRoute(
 ) {
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val remindersEnabled by viewModel.remindersEnabled.collectAsStateWithLifecycle()
+    val checkStatus by viewModel.checkStatus.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val notifier = remember(context) { ReminderNotifier(context) }
     var notificationsAllowed by remember { mutableStateOf(notifier.canNotify()) }
@@ -80,6 +83,8 @@ fun SettingsRoute(
             }
         },
         onOpenNotificationSettings = { context.startActivity(notificationSettingsIntent(context)) },
+        checkStatus = checkStatus,
+        onCheckNow = viewModel::checkRemindersNow,
         modifier = modifier,
     )
 }
@@ -92,6 +97,8 @@ fun SettingsScreen(
     notificationsBlocked: Boolean,
     onRemindersChange: (Boolean) -> Unit,
     onOpenNotificationSettings: () -> Unit,
+    checkStatus: ReminderCheckStatus?,
+    onCheckNow: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -122,6 +129,29 @@ fun SettingsScreen(
             ReminderSwitch(checked = remindersEnabled, onCheckedChange = onRemindersChange)
             if (remindersEnabled && notificationsBlocked) {
                 BlockedNotificationsNotice(onOpenSettings = onOpenNotificationSettings)
+            }
+            OutlinedButton(
+                onClick = onCheckNow,
+                enabled = remindersEnabled,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            ) {
+                Text(stringResource(R.string.settings_reminders_check_now))
+            }
+            checkStatus?.let { status ->
+                Text(
+                    text = stringResource(
+                        when (status) {
+                            ReminderCheckStatus.Queued -> R.string.settings_reminders_check_queued
+                            ReminderCheckStatus.Failed -> R.string.settings_reminders_check_failed
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = when (status) {
+                        ReminderCheckStatus.Queued -> MaterialTheme.colorScheme.onSurfaceVariant
+                        ReminderCheckStatus.Failed -> MaterialTheme.colorScheme.error
+                    },
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
             }
         }
     }

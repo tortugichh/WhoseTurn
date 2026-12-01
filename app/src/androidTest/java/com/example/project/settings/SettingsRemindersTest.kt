@@ -4,6 +4,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -29,6 +31,8 @@ class SettingsRemindersTest {
     private var notificationsBlocked by mutableStateOf(false)
     private val changes = mutableListOf<Boolean>()
     private var settingsOpened = 0
+    private var checkStatus by mutableStateOf<ReminderCheckStatus?>(null)
+    private var checks = 0
 
     private fun showSettings() {
         composeRule.setContent {
@@ -42,6 +46,8 @@ class SettingsRemindersTest {
                     remindersEnabled = enabled
                 },
                 onOpenNotificationSettings = { settingsOpened++ },
+                checkStatus = checkStatus,
+                onCheckNow = { checks++ },
             )
         }
     }
@@ -80,5 +86,26 @@ class SettingsRemindersTest {
         notificationsBlocked = false
 
         composeRule.onNodeWithText(blockedNotice).assertDoesNotExist()
+    }
+
+    @Test
+    fun checkNowIsDisabledWhileRemindersAreOff() {
+        showSettings()
+
+        composeRule.onNodeWithText("Проверить сейчас").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun checkNowShowsThatTheCheckWasQueued() {
+        remindersEnabled = true
+        showSettings()
+
+        composeRule.onNodeWithText("Проверить сейчас").performScrollTo().assertIsEnabled().performClick()
+        checkStatus = ReminderCheckStatus.Queued
+
+        composeRule.onNodeWithText(
+            "Проверка запущена. Если сегодня сводки ещё не было, придёт уведомление.",
+        ).performScrollTo()
+        assertEquals(1, checks)
     }
 }

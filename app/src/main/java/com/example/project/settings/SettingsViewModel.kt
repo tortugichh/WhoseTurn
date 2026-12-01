@@ -8,13 +8,21 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.project.WhoseTurnApplication
 import com.example.project.settings.data.SettingsRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
-class SettingsViewModel(private val repository: SettingsRepository) : ViewModel() {
+enum class ReminderCheckStatus { Queued, Failed }
+
+class SettingsViewModel(
+    private val repository: SettingsRepository,
+    private val startReminderCheck: suspend () -> Unit,
+) : ViewModel() {
     val theme: StateFlow<ThemeMode?> = repository.theme
         .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
@@ -31,8 +39,26 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
         }
     }
 
+    private val _checkStatus = MutableStateFlow<ReminderCheckStatus?>(null)
+    val checkStatus: StateFlow<ReminderCheckStatus?> = _checkStatus.asStateFlow()
+
+    fun checkRemindersNow() {
+        viewModelScope.launch {
+            _checkStatus.value = try {
+                startReminderCheck()
+                ReminderCheckStatus.Queued
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.e(TAG, "Could not start reminder check", error)
+                ReminderCheckStatus.Failed
+            }
+        }
+    }
+
     fun setRemindersEnabled(enabled: Boolean) {
         viewModelScope.launch {
+            if (!enabled) _checkStatus.value = null
             try {
                 repository.setRemindersEnabled(enabled)
             } catch (error: IOException) {
@@ -47,7 +73,7 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = checkNotNull(this[APPLICATION_KEY]) as WhoseTurnApplication
-                SettingsViewModel(app.settingsRepository)
+                SettingsViewModel(app.settingsRepository, app.reminderScheduler::checkNow)
             }
         }
     }

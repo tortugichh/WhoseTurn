@@ -122,4 +122,38 @@ class ReminderSchedulerTest {
         assertTrue(notifications.shown.isEmpty())
         assertEquals(1, notifications.cancels)
     }
+
+    private suspend fun checkNowAndWait() {
+        val earlier = workManager.getWorkInfosForUniqueWork(ReminderScheduler.MANUAL_WORK).get().map { it.id }
+        scheduler.checkNow()
+        withTimeout(10_000) {
+            workManager.getWorkInfosForUniqueWorkFlow(ReminderScheduler.MANUAL_WORK)
+                .first { infos -> infos.any { it.id !in earlier && it.state.isFinished } }
+        }
+    }
+
+    @Test
+    fun checkNowSendsDueChoresOnce() = runBlocking {
+        settings.repository.setRemindersEnabled(true)
+        val dishes = DueChoreReminder("dishes", "Вымыть посуду", "Асхат", 20_000L)
+        dueReminders = { listOf(dishes) }
+
+        checkNowAndWait()
+        checkNowAndWait()
+
+        assertEquals(listOf(listOf(dishes)), notifications.shown)
+        assertTrue(
+            workManager.getWorkInfosForUniqueWork(ReminderScheduler.MANUAL_WORK).get()
+                .all { it.state == WorkInfo.State.SUCCEEDED },
+        )
+    }
+
+    @Test
+    fun checkNowWithRemindersOffShowsNothing() = runBlocking {
+        dueReminders = { listOf(DueChoreReminder("dishes", "Вымыть посуду", "Асхат", 20_000L)) }
+
+        checkNowAndWait()
+
+        assertTrue(notifications.shown.isEmpty())
+    }
 }
