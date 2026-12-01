@@ -66,4 +66,41 @@ class WeatherRepositoryTest {
             server.shutdown()
         }
     }
+
+    @Test
+    fun skipsInvalidDatesAndKeepsOnlyTheFirstForecastForEachDate() = runBlocking {
+        val server = MockWebServer()
+        server.start()
+        try {
+            server.enqueue(
+                MockResponse()
+                    .setHeader("Content-Type", "application/json")
+                    .setBody(
+                        """
+                        {
+                          "daily": {
+                            "time": ["2026-12-03", "2026-02-30", "2026-12-03", "2026-12-04"],
+                            "weather_code": [0, 61, 3, 71],
+                            "temperature_2m_max": [10.0, 8.0, 12.0, 1.0],
+                            "temperature_2m_min": [2.0, 2.0, 4.0, -4.0],
+                            "precipitation_probability_max": [10, 75, 20, 0]
+                          }
+                        }
+                        """.trimIndent(),
+                    ),
+            )
+            val api = Retrofit.Builder()
+                .baseUrl(server.url("/"))
+                .addConverterFactory(GsonConverterFactory.create())
+                .build()
+                .create(WeatherApi::class.java)
+
+            val days = WeatherRepository(api).loadForecast()
+
+            assertEquals(listOf("2026-12-03", "2026-12-04"), days.map { it.date })
+            assertEquals(listOf("Ясно", "Снег"), days.map { it.label })
+        } finally {
+            server.shutdown()
+        }
+    }
 }

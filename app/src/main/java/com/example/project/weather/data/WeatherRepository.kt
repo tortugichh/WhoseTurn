@@ -5,6 +5,7 @@ import com.example.project.weather.ChoreTip
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.text.SimpleDateFormat
+import java.text.ParsePosition
 import java.util.Locale
 import java.util.TimeZone
 
@@ -18,11 +19,16 @@ class WeatherRepository(private val api: WeatherApi) {
         val rain = daily.rainChances.orEmpty()
         val count = listOf(dates.size, codes.size, highs.size, lows.size, rain.size).minOrNull() ?: 0
 
-        return (0 until count).map { index ->
+        val seenDates = mutableSetOf<String>()
+        return (0 until count).mapNotNull { index ->
+            val date = dates[index]
+            val weekday = dayName(date) ?: return@mapNotNull null
+            if (!seenDates.add(date)) return@mapNotNull null
+
             val code = codes[index]
             DayForecast(
-                date = dates[index],
-                dayName = dayName(dates[index]),
+                date = date,
+                dayName = weekday,
                 label = weatherLabel(code),
                 iconUrl = "https://openweathermap.org/img/wn/${iconCode(code)}@2x.png",
                 minTemp = lows[index].toInt(),
@@ -34,12 +40,20 @@ class WeatherRepository(private val api: WeatherApi) {
         }
     }
 
-    private fun dayName(date: String): String = try {
-        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { isLenient = false }
-        val parsed = parser.parse(date)
-        parsed?.let { SimpleDateFormat("EEEE", Locale("ru")).format(it) }.orEmpty()
-    } catch (_: IllegalArgumentException) {
-        date
+    private fun dayName(date: String): String? {
+        if (!DATE_PATTERN.matches(date)) return null
+
+        val parser = SimpleDateFormat(DATE_FORMAT, Locale.ROOT).apply {
+            isLenient = false
+            timeZone = UTC
+        }
+        val position = ParsePosition(0)
+        val parsed = parser.parse(date, position) ?: return null
+        if (position.index != date.length) return null
+
+        return SimpleDateFormat("EEEE", Locale.forLanguageTag("ru"))
+            .apply { timeZone = UTC }
+            .format(parsed)
     }
 
     private fun weatherLabel(code: Int): String = when (code) {
@@ -75,6 +89,9 @@ class WeatherRepository(private val api: WeatherApi) {
 
     companion object {
         private const val BASE_URL = "https://api.open-meteo.com/"
+        private const val DATE_FORMAT = "yyyy-MM-dd"
+        private val DATE_PATTERN = Regex("\\d{4}-\\d{2}-\\d{2}")
+        private val UTC = TimeZone.getTimeZone("UTC")
 
         fun create(): WeatherRepository {
             val api = Retrofit.Builder()
