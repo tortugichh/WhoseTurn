@@ -10,7 +10,7 @@ import com.example.project.chores.data.loadDemoChores
 
 @Database(
     entities = [ChoreEntity::class, PersonEntity::class, ChoreMemberEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -31,7 +31,7 @@ abstract class AppDatabase : RoomDatabase() {
 
                 personIds.forEach { (name, id) ->
                     db.execSQL(
-                        "INSERT INTO people (id, name) VALUES (?, ?)",
+                        "INSERT INTO users (id, name) VALUES (?, ?)",
                         arrayOf<Any>(id, name),
                     )
                 }
@@ -66,7 +66,7 @@ abstract class AppDatabase : RoomDatabase() {
         fun create(context: Context, databaseName: String = DATABASE_NAME): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, databaseName)
                 .addCallback(demoSeed)
-                .addMigrations(migrateChoreSchedule)
+                .addMigrations(migrateChoreSchedule, migrateToUsers)
                 .build()
     }
 }

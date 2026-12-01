@@ -16,9 +16,9 @@ interface ChoreDao {
 
     @Query(
         """
-        SELECT chores.id, chores.title, people.name AS assigneeName, chores.dueDay
+        SELECT chores.id, chores.title, users.name AS assigneeName, chores.dueDay
         FROM chores
-        INNER JOIN people ON people.id = chores.currentPersonId
+        INNER JOIN users ON users.id = chores.currentPersonId
         WHERE chores.dueDay <= :today
         ORDER BY chores.dueDay, chores.title, chores.id
         """,
