@@ -55,7 +55,7 @@ class WeatherRepositoryTest {
             assertEquals(2, days.size)
             assertEquals("Ясно", days[0].label)
             assertEquals(3, days[0].minTemp)
-            assertEquals(12, days[0].maxTemp)
+            assertEquals(13, days[0].maxTemp)
             assertEquals(10, days[0].rainChance)
             assertEquals("https://openweathermap.org/img/wn/01d@2x.png", days[0].iconUrl)
             assertEquals(ChoreTip.DoLaundry, days[0].choreTip)
@@ -99,6 +99,46 @@ class WeatherRepositoryTest {
 
             assertEquals(listOf("2026-12-03", "2026-12-04"), days.map { it.date })
             assertEquals(listOf("Ясно", "Снег"), days.map { it.label })
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun skipsMissingDaysPrioritizesSnowAndRoundsTemperatures() = runBlocking {
+        val server = MockWebServer()
+        server.start()
+        try {
+            server.enqueue(
+                MockResponse()
+                    .setHeader("Content-Type", "application/json")
+                    .setBody(
+                        """
+                        {
+                          "daily": {
+                            "time": ["2026-12-03", null, "", "2026-12-06"],
+                            "weather_code": [71, 61, 0, 0],
+                            "temperature_2m_max": [1.6, 8.0, 10.0, 9.7],
+                            "temperature_2m_min": [-2.6, 2.0, 3.0, 1.4],
+                            "precipitation_probability_max": [90, 70, 10, 10]
+                          }
+                        }
+                        """.trimIndent(),
+                    ),
+            )
+            val api = Retrofit.Builder()
+                .baseUrl(server.url("/"))
+                .addConverterFactory(GsonConverterFactory.create())
+                .build()
+                .create(WeatherApi::class.java)
+
+            val days = WeatherRepository(api).loadForecast()
+
+            assertEquals(listOf("2026-12-03", "2026-12-06"), days.map { it.date })
+            assertEquals(ChoreTip.ClearEntrance, days.first().choreTip)
+            assertEquals(-3, days.first().minTemp)
+            assertEquals(2, days.first().maxTemp)
+            assertEquals(10, days.last().maxTemp)
         } finally {
             server.shutdown()
         }

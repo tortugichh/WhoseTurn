@@ -8,6 +8,7 @@ import java.text.SimpleDateFormat
 import java.text.ParsePosition
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.math.roundToInt
 
 fun interface ForecastRepository {
     suspend fun loadForecast(): List<DayForecast>
@@ -25,7 +26,7 @@ class WeatherRepository(private val api: WeatherApi) : ForecastRepository {
 
         val seenDates = mutableSetOf<String>()
         return (0 until count).mapNotNull { index ->
-            val date = dates[index]
+            val date = dates[index]?.takeIf(String::isNotBlank) ?: return@mapNotNull null
             val weekday = dayName(date) ?: return@mapNotNull null
             if (!seenDates.add(date)) return@mapNotNull null
 
@@ -35,8 +36,8 @@ class WeatherRepository(private val api: WeatherApi) : ForecastRepository {
                 dayName = weekday,
                 label = weatherLabel(code),
                 iconUrl = "https://openweathermap.org/img/wn/${iconCode(code)}@2x.png",
-                minTemp = lows[index].toInt(),
-                maxTemp = highs[index].toInt(),
+                minTemp = lows[index].roundToInt(),
+                maxTemp = highs[index].roundToInt(),
                 rainChance = rain[index],
                 weatherCode = code,
                 choreTip = choreTip(code, rain[index], highs[index]),
@@ -85,8 +86,8 @@ class WeatherRepository(private val api: WeatherApi) : ForecastRepository {
     }
 
     private fun choreTip(code: Int, rainChance: Int, maxTemperature: Double): ChoreTip? = when {
-        rainChance >= 60 -> ChoreTip.SkipWatering
         code in 71..77 || code == 85 || code == 86 -> ChoreTip.ClearEntrance
+        rainChance >= 60 -> ChoreTip.SkipWatering
         rainChance < 20 && maxTemperature >= 10 -> ChoreTip.DoLaundry
         else -> null
     }
