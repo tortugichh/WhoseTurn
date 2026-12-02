@@ -53,6 +53,7 @@ private fun ChoreListScreenInitialPreview() {
             onOpenChore = {},
             onAdd = {},
             onComplete = {},
+            onAddPeople = {},
         )
     }
 }
@@ -72,6 +73,7 @@ private fun ChoreListScreenCompletedPreview() {
             onOpenChore = {},
             onAdd = {},
             onComplete = {},
+            onAddPeople = {},
         )
     }
 }

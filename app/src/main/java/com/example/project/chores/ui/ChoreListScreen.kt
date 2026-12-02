@@ -29,6 +29,7 @@ import com.example.project.chores.Chore
 import com.example.project.chores.ChoreDraft
 import com.example.project.chores.newChoreDraft
 import com.example.project.people.Person
+import com.example.project.ui.components.EmptyState
 
 @Composable
 fun ChoreListScreen(
@@ -37,6 +38,7 @@ fun ChoreListScreen(
     onOpenChore: (String) -> Unit,
     onAdd: (ChoreDraft) -> Unit,
     onComplete: (String) -> Unit,
+    onAddPeople: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
@@ -77,6 +79,17 @@ fun ChoreListScreen(
                         contentDescription = stringResource(R.string.chore_add_action),
                     )
                 }
+            }
+        }
+
+        if (chores.isEmpty() && people.isEmpty()) {
+            item {
+                EmptyState(
+                    icon = R.drawable.ic_people,
+                    text = stringResource(R.string.chores_first_launch_empty),
+                    actionLabel = stringResource(R.string.chores_first_launch_action),
+                    onAction = onAddPeople,
+                )
             }
         }
 

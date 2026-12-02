@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.example.project.chores.ChoresViewModel
+import kotlinx.coroutines.flow.first
 import com.example.project.ui.theme.ProjectTheme
 import com.example.project.weather.ChoreTip
 import com.example.project.weather.DayForecast
@@ -183,6 +184,23 @@ class ChoresNavigationTest {
         compose.runOnIdle {
             assertEquals(taskId, navController.currentBackStackEntry?.arguments?.getString(ChoreRoutes.TASK_ID))
         }
+    }
+
+    @Test
+    fun firstLaunchGuidesTheUserToAddPeople() = runBlocking {
+        val application = compose.activity.application as TestApplication
+        application.choresRepository.chores.first().forEach { chore ->
+            application.choresRepository.delete(chore.id)
+        }
+        application.peopleRepository.people.first().forEach { person ->
+            application.peopleRepository.delete(person.id)
+        }
+        waitForText("Добавьте людей, чтобы распределить дела по очереди.")
+
+        compose.onNodeWithText("Добавить людей").performClick()
+
+        waitForText("Пока никого нет. Добавьте людей, чтобы делить дела.")
+        compose.runOnIdle { assertEquals(ChoreRoutes.PEOPLE, navController.currentDestination?.route) }
     }
 
     @Test

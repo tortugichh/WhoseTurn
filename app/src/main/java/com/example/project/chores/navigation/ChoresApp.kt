@@ -22,6 +22,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -158,7 +159,7 @@ fun ChoresApp(
         },
         bottomBar = {
             if (!showBack) {
-                NavigationBar {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     listOf(
                         Triple(ChoreRoutes.LIST, R.drawable.ic_home, R.string.navigation_chores),
                         Triple(ChoreRoutes.PEOPLE, R.drawable.ic_people, R.string.navigation_people),
@@ -196,6 +197,7 @@ fun ChoresApp(
                         },
                         onAdd = viewModel::add,
                         onComplete = viewModel::complete,
+                        onAddPeople = { navController.navigateToTab(ChoreRoutes.PEOPLE) },
                     )
                 }
             }
