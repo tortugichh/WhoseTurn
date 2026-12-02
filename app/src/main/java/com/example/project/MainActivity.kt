@@ -29,7 +29,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (intent?.action == ReminderNotifier.ACTION_SHOW_CHORES) showChoresRequest++
+        if (savedInstanceState == null && intent?.action == ReminderNotifier.ACTION_SHOW_CHORES) {
+            showChoresRequest++
+        }
         enableEdgeToEdge()
 
         setContent {

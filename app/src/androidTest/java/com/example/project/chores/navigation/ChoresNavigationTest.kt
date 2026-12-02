@@ -135,6 +135,7 @@ class ChoresNavigationTest {
         waitForText("Все дела идут по очереди в этом порядке")
         compose.onNodeWithContentDescription("Настройки").performClick()
         waitForText("Тема")
+        assertEquals(1, compose.onAllNodesWithText("Настройки").fetchSemanticsNodes().size)
         compose.runOnIdle { assertEquals(ChoreRoutes.SETTINGS, navController.currentDestination?.route) }
 
         compose.onNodeWithContentDescription("Назад").performClick()
